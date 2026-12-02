@@ -178,7 +178,12 @@ const SW_PHRASES = [
   ["Could not delete. Please try again.", "Imeshindikana kufuta. Tafadhali jaribu tena."],
   ["Delete this announcement? Students will no longer see it.", "Futa tangazo hili? Wanafunzi hawataliona tena."],
   ["No new students are waiting for approval.", "Hakuna wanafunzi wapya wanaosubiri idhini."],
-  ["Students waiting for approval", "Wanafunzi wanaosubiri idhini"], ["NEW STUDENTS", "WANAFUNZI WAPYA"], ["PAYMENTS", "MALIPO"],
+  ["Students waiting for approval", "Wanafunzi wanaosubiri idhini"], ["NEW STUDENTS", "WANAFUNZI WAPYA"],
+  ["APPROVE ALL WHO ARE ON THE LIST", "IDHINISHA WOTE WALIO KWENYE ORODHA"], ["ADD THESE STUDENTS TO THE LIST", "ONGEZA WANAFUNZI HAWA KWENYE ORODHA"],
+  ["REMOVE THE WHOLE LIST", "ONDOA ORODHA YOTE"], ["Students on the list now", "Wanafunzi walio kwenye orodha sasa"],
+  ["Not on the school list", "Hayuko kwenye orodha ya shule"], ["On the school list", "Yuko kwenye orodha ya shule"],
+  ["Listed under a different name", "Ameorodheshwa kwa jina tofauti"], ["Paste the list here", "Bandika orodha hapa"],
+  ["STUDENT LIST", "ORODHA YA WANAFUNZI"], ["Student list", "Orodha ya wanafunzi"], ["PAYMENTS", "MALIPO"],
   ["Approve only students you know. You can assign their class afterwards in the ShuleHub app.", "Idhinisha tu wanafunzi unaowajua. Unaweza kuwapangia darasa baadaye kwenye programu ya ShuleHub."],
   ["Student approved. They can log in now. Assign their class in the ShuleHub app.", "Mwanafunzi ameidhinishwa. Anaweza kuingia sasa. Mpangie darasa kwenye programu ya ShuleHub."],
   ["Student request rejected. The reason is shown to the student.", "Ombi la mwanafunzi limekataliwa. Mwanafunzi ataonyeshwa sababu."],
@@ -615,6 +620,29 @@ async function makeFirebase() {
       batch.delete(fs.doc(db, "studentRegistrationRequests", r.id));
       await batch.commit();
     },
+    async getRoster(inst) {
+      return docs(await fs.getDocs(fs.query(fs.collection(db, "student_roster"), fs.where("institutionId", "==", inst))));
+    },
+    async addRoster(inst, rows) {
+      const now = Date.now();
+      for (let i = 0; i < rows.length; i += 50) {
+        const batch = fs.writeBatch(db);
+        rows.slice(i, i + 50).forEach((x) => {
+          const key = rosterKey(x.admission);
+          batch.set(fs.doc(db, "student_roster", inst + "_" + key),
+            { institutionId: inst, admissionNumber: x.admission, admissionKey: key, fullName: x.name, className: x.className, createdAt: now });
+        });
+        await batch.commit();
+      }
+    },
+    async clearRoster(inst) {
+      const all = docs(await fs.getDocs(fs.query(fs.collection(db, "student_roster"), fs.where("institutionId", "==", inst))));
+      for (let i = 0; i < all.length; i += 50) {
+        const batch = fs.writeBatch(db);
+        all.slice(i, i + 50).forEach((x) => batch.delete(fs.doc(db, "student_roster", x.id)));
+        await batch.commit();
+      }
+    },
     rejectStudent: (r, reason, adminUid) => fs.updateDoc(fs.doc(db, "studentRegistrationRequests", r.id),
       { status: "rejected", rejectReason: reason, decidedAt: Date.now(), decidedBy: adminUid }),
     rejectPayment: (p, reason) => fs.updateDoc(fs.doc(db, "payment_submissions", p.id), { status: "rejected", rejectReason: reason, rejectedAt: Date.now() }),
@@ -645,6 +673,11 @@ function makeDemo() {
     { id: "r1", fullName: "Peter Kimani", email: "peter@example.com", phone: "0700111222", admissionNumber: "ADM-0400", createdAt: now - 5e6 },
     { id: "r2", fullName: "Grace Atieno", email: "grace@example.com", phone: "0700333444", admissionNumber: "ADM-0401", createdAt: now - 2e6 },
   ];
+  const demoRoster = [
+    { id: "i_ADM0400", admissionKey: "ADM0400", admissionNumber: "ADM-0400", fullName: "Peter Kimani", className: "Form 3" },
+    { id: "i_ADM0401", admissionKey: "ADM0401", admissionNumber: "ADM-0401", fullName: "Grace Wanjiku", className: "Form 3" },
+  ];
+  demoReqs.push({ id: "r3", fullName: "Samuel Kiprop", email: "sam@example.com", phone: "0700555666", admissionNumber: "ADM-0999", createdAt: now - 1e6 });
   const kids = {
     c1: { id: "c1", fullName: "Brian Otieno (demo)", admission: "ADM-0231", institutionId: "i", programId: "p", levelId: "l", semesterId: "s",
           programName: "Secondary", levelName: "Form 2", semesterName: "Term 3" },
@@ -728,6 +761,10 @@ function makeDemo() {
       { id: "s4", fullName: "Kevin Mwangi", admissionNumber: "ADM-0399", email: "", phone: "", programId: "", levelId: "", semesterId: "" },
     ],
     getPendingStudents: async () => demoReqs.slice(),
+    getRoster: async () => demoRoster.slice(),
+    addRoster: async (inst, rows) => { rows.forEach((x) => { const k = rosterKey(x.admission); const i = demoRoster.findIndex((y) => y.admissionKey === k);
+      const e = { id: "i_" + k, admissionKey: k, admissionNumber: x.admission, fullName: x.name, className: x.className }; if (i >= 0) demoRoster[i] = e; else demoRoster.push(e); }); window.__rosterAdded = rows.length; },
+    clearRoster: async () => { demoRoster.length = 0; window.__rosterCleared = true; },
     approveStudent: async (r) => { const i = demoReqs.findIndex((x) => x.id === r.id); if (i >= 0) demoReqs.splice(i, 1); window.__approved = r.id; },
     rejectStudent: async (r, reason) => { const i = demoReqs.findIndex((x) => x.id === r.id); if (i >= 0) demoReqs.splice(i, 1); window.__rejectedStudent = [r.id, reason]; },
     getAdmin: async (uid) => (uid === "da" ? { id: "da", fullName: "Mrs Njeri (demo)", email: "admin@example.com", institutionId: "i" } : null),
@@ -1588,15 +1625,45 @@ async function wireMarks(view, unit) {
 let adminProfile = null, aPays = null, aOpen = "", aMsg = "";
 const when = (t) => (t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 
-let aTab = "payments", aReqs = null;
+let aTab = "payments", aReqs = null, aRoster = {};
+
+// the school list: any admission style works; case, spaces, slashes and dashes are ignored when comparing
+const rosterKey = (a) => String(a || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const nameWords = (t) => new Set((String(t || "").toLowerCase().replace(/['\u2019]/g, "").match(/[a-z]+/g) || []).filter((w) => w.length >= 3));
+// two names match when they share two words (or every word of a one-word name), so "Mary W." never passes for "Mary Wanjiku" by luck
+function rosterNameMatches(a, b) {
+  const x = nameWords(a), y = nameWords(b); let n = 0;
+  for (const w of x) if (y.has(w)) n++;
+  return n >= Math.max(1, Math.min(2, x.size, y.size));
+}
+function parseRosterText(text) {
+  const good = [], bad = [], seen = new Set();
+  String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line) => {
+    const parts = (line.includes("\t") ? line.split("\t") : line.split(",")).map((x) => x.trim());
+    const admission = parts[0] || "", name = parts[1] || "", className = parts.slice(2).filter(Boolean).join(" ");
+    const key = rosterKey(admission);
+    if (!key || key.length > 40 || admission.length > 40 || !name || name.length > 100 || className.length > 100) bad.push(line);
+    else if (seen.has(key)) bad.push(line + "   (this number is repeated)");
+    else { seen.add(key); good.push({ admission, name, className }); }
+  });
+  return { good, bad };
+}
+function rosterBadge(r) {
+  if (!Object.keys(aRoster).length) return "";
+  const n = aRoster[rosterKey(r.admissionNumber)];
+  if (n == null) return '<div class="small" style="color:#a33">\u2717 Not on the school list</div>';
+  return rosterNameMatches(r.fullName, n)
+    ? `<div class="small" style="color:#1a6b4f">\u2713 On the school list: <span class="ut">${esc(n)}</span></div>`
+    : `<div class="small" style="color:#a60">\u26a0 Listed under a different name: <span class="ut">${esc(n)}</span></div>`;
+}
 
 async function renderAdminHome() {
-  const heading = aTab === "students" ? "Students waiting for approval" : aTab === "notices" ? "Announcements" : aTab === "roll" ? "Students by class" : "Payments to confirm";
+  const heading = aTab === "students" ? "Students waiting for approval" : aTab === "notices" ? "Announcements" : aTab === "roll" ? "Students by class" : aTab === "list" ? "Student list" : "Payments to confirm";
   root.innerHTML = `${topBar(false)}<main class="wrap">
     <section class="hero"><h1>${esc(adminProfile.fullName || user.email || "Administrator")}</h1>
       <p>${esc(info.institution || "")}<br>Administrator dashboard</p></section>
     <nav class="tabs" role="tablist" aria-label="Sections">
-      ${[["payments", "PAYMENTS"], ["students", "NEW STUDENTS"], ["roll", "ALL STUDENTS"], ["notices", "NOTICES"]].map(([k, t]) =>
+      ${[["payments", "PAYMENTS"], ["students", "NEW STUDENTS"], ["roll", "ALL STUDENTS"], ["list", "STUDENT LIST"], ["notices", "NOTICES"]].map(([k, t]) =>
         `<button class="tab" role="tab" data-at="${k}" aria-selected="${k === aTab}">${t}</button>`).join("")}
     </nav>
     <h2>${heading}</h2>
@@ -1614,8 +1681,10 @@ async function renderAdminHome() {
   try {
     if (aTab === "notices") return wireNotices(box, [], adminProfile);
     if (aTab === "roll") return wireRoll(box);
+    if (aTab === "list") return wireRosterTab(box);
     if (aTab === "students") {
       aReqs = (await api.getPendingStudents(adminProfile.institutionId)).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+      try { aRoster = Object.fromEntries((await api.getRoster(adminProfile.institutionId)).map((x) => [x.admissionKey, x.fullName || ""])); } catch (e) { aRoster = {}; }
       return paintAdminStudents();
     }
     aPays = (await api.getPendingPayments(adminProfile.institutionId)).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
@@ -1656,16 +1725,61 @@ async function wireRoll(box) {
   paint();
 }
 
+async function wireRosterTab(box) {
+  const inst = adminProfile.institutionId;
+  let n = null;
+  try { n = (await api.getRoster(inst)).length; } catch (e) { n = null; }
+  box.innerHTML = `<p class="muted" id="rcnt">${n == null ? "Could not load the list." : "Students on the list now: " + n}</p>
+    <p class="note">The students your school really has. When a student registers, the number is checked against this list, so you can approve many at once.
+      One student per line: admission number, full name, class (the class is optional). Separate them with a comma. If you copy from Excel, copy the
+      columns Admission, Name, Class and paste. Do not copy the heading row. Any admission style works.</p>
+    <label for="rt">Paste the list here</label>
+    <textarea id="rt" rows="8" style="width:100%;min-height:160px" autocomplete="off"></textarea>
+    <p class="muted small" id="rprev"></p><p class="msg" id="rm2" role="alert" hidden></p>
+    <button class="btn" id="radd" type="button" disabled>ADD THESE STUDENTS TO THE LIST</button>
+    <button class="btn ghost" id="rclr" type="button">REMOVE THE WHOLE LIST</button>`;
+  const say = (t, good) => { const m = document.getElementById("rm2"); m.hidden = !t; m.className = "msg" + (good ? " good" : ""); m.textContent = t || ""; };
+  const add = document.getElementById("radd"), ta = document.getElementById("rt");
+  let parsed = { good: [], bad: [] };
+  ta.oninput = () => {
+    parsed = parseRosterText(ta.value);
+    const prev = ta.value.trim() ? "Ready to add: " + parsed.good.length + " students" +
+      (parsed.bad.length ? ". Lines that cannot be used (" + parsed.bad.length + "): " + parsed.bad.slice(0, 5).join(" | ") + (parsed.bad.length > 5 ? " ..." : "") : "") : "";
+    const pe = document.getElementById("rprev"); pe.textContent = prev; pe.classList.add("ut");
+    add.disabled = !parsed.good.length;
+  };
+  add.onclick = async () => {
+    add.disabled = true; add.textContent = "SAVING\u2026"; say("");
+    try {
+      const count = parsed.good.length;
+      await api.addRoster(inst, parsed.good);
+      say("Saved " + count + " students to the list.", true);
+      ta.value = ""; document.getElementById("rprev").textContent = "";
+      document.getElementById("rcnt").textContent = "Students on the list now: " + (await api.getRoster(inst)).length;
+    } catch (e) {
+      say(e && e.code === "permission-denied" ? "You are not allowed to change the list. Please use the ShuleHub app." : "Could not save the list. Please check your internet and try again.");
+    }
+    add.textContent = "ADD THESE STUDENTS TO THE LIST"; add.disabled = !parsed.good.length && !ta.value.trim();
+  };
+  document.getElementById("rclr").onclick = async () => {
+    if (!window.confirm("Remove the whole list? Students who already have accounts are not affected.")) return;
+    try { await api.clearRoster(inst); say("The list was removed.", true); document.getElementById("rcnt").textContent = "Students on the list now: 0"; }
+    catch (e) { say("Could not remove the list. Please check your internet and try again."); }
+  };
+}
+
 function paintAdminStudents() {
   const box = document.getElementById("apay");
   const note = aMsg ? `<p class="msg good" role="alert">${esc(aMsg)}</p>` : "";
   if (!aReqs.length) { box.innerHTML = note + '<div class="empty">No new students are waiting for approval.</div>'; return; }
-  box.innerHTML = note + aReqs.map((r) => {
+  const bulk = Object.keys(aRoster).length && aReqs.length
+    ? '<button class="btn" id="aall" type="button">APPROVE ALL WHO ARE ON THE LIST</button>' : "";
+  box.innerHTML = note + bulk + aReqs.map((r) => {
     const open = aOpen === r.id;
     return `<div class="card" style="margin-top:8px">
       <button class="linkbtn" data-open="${esc(r.id)}" style="text-align:left;width:100%"><div class="row"><div>
         <h3>${esc(r.fullName || "Unnamed student")}</h3>
-        <div class="muted small">Adm: ${esc(r.admissionNumber || "")}</div></div>
+        <div class="muted small">Adm: ${esc(r.admissionNumber || "")}</div>${rosterBadge(r)}</div>
         <span class="chip warn">${open ? "CLOSE" : "REVIEW"}</span></div></button>
       ${open ? `<div style="margin-top:10px">
         <div class="muted small">Email: ${esc(r.email || "")}</div>
@@ -1680,6 +1794,21 @@ function paintAdminStudents() {
         <button class="btn ghost" data-no="${esc(r.id)}" type="button">REJECT</button></div>` : ""}</div>`;
   }).join("");
   const find = (id) => aReqs.find((x) => x.id === id);
+  const allBtn = document.getElementById("aall");
+  if (allBtn) allBtn.onclick = async () => {
+    // number AND name must match the list; if two waiting students gave the same number, neither is approved here
+    const counts = {}; aReqs.forEach((r) => { const k = rosterKey(r.admissionNumber); counts[k] = (counts[k] || 0) + 1; });
+    const ok = aReqs.filter((r) => { const k = rosterKey(r.admissionNumber); return k && aRoster[k] != null && counts[k] === 1 && rosterNameMatches(r.fullName, aRoster[k]); });
+    if (!ok.length) { aMsg = "Nobody waiting matches your list. Check the numbers and names below."; return paintAdminStudents(); }
+    allBtn.disabled = true; allBtn.textContent = "PLEASE WAIT\u2026";
+    let done = 0, failed = 0;
+    for (const r of ok) {
+      try { await api.approveStudent(r, adminProfile.institutionId); done++; aReqs = aReqs.filter((x) => x.id !== r.id); }
+      catch (e) { failed++; }
+    }
+    aMsg = "Approved " + done + " students from your list." + (failed ? " " + failed + " could not be approved. Please approve those one by one below." : "") + " Assign their classes in the ShuleHub app.";
+    aOpen = ""; paintAdminStudents();
+  };
   const say = (t) => { const m = document.getElementById("rmsg"); if (m) { m.hidden = !t; m.textContent = t || ""; } };
   box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => { aOpen = aOpen === b.dataset.open ? "" : b.dataset.open; aMsg = ""; paintAdminStudents(); }));
   box.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = async () => {
