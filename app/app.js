@@ -1,4 +1,4 @@
-/* ShuleHub Web - student and parent portal (version 20, create a student or parent account on the website)
+/* ShuleHub Web - student and parent portal (version 21, students, parents and institutions can register on the website)
    Uses the same Firebase project as the Android app. Read-only for now. */
 
 const firebaseConfig = {
@@ -179,6 +179,10 @@ const SW_PHRASES = [
   ["Delete this announcement? Students will no longer see it.", "Futa tangazo hili? Wanafunzi hawataliona tena."],
   ["No new students are waiting for approval.", "Hakuna wanafunzi wapya wanaosubiri idhini."],
   ["Students waiting for approval", "Wanafunzi wanaosubiri idhini"], ["NEW STUDENTS", "WANAFUNZI WAPYA"],
+  ["REGISTER YOUR INSTITUTION", "SAJILI TAASISI YAKO"], ["Register your institution", "Sajili taasisi yako"], ["SEND REGISTRATION", "TUMA USAJILI"],
+  ["Institution name", "Jina la taasisi"], ["Type of institution", "Aina ya taasisi"], ["Country", "Nchi"],
+  ["Proof that the institution exists", "Uthibitisho kwamba taasisi ipo"], ["About you (the administrator)", "Kukuhusu (msimamizi)"],
+  ["Your full name", "Jina lako kamili"], ["Your email", "Barua pepe yako"], ["Your phone number", "Nambari yako ya simu"],
   ["CREATE A STUDENT ACCOUNT", "FUNGUA AKAUNTI YA MWANAFUNZI"], ["CREATE A PARENT ACCOUNT", "FUNGUA AKAUNTI YA MZAZI"],
   ["Create a student account", "Fungua akaunti ya mwanafunzi"], ["Create a parent account", "Fungua akaunti ya mzazi"],
   ["CREATE ACCOUNT", "FUNGUA AKAUNTI"], ["Back to login", "Rudi kwenye kuingia"], ["New here?", "Mgeni hapa?"],
@@ -415,6 +419,29 @@ async function makeFirebase() {
       try { await authM.sendEmailVerification(cred.user); } catch (e) { /* the request is saved either way */ }
       await authM.signOut(auth);
       return "new";
+    },
+    async getMyApplication(uid) {
+      const s = await fs.getDoc(fs.doc(db, "institution_applications", uid));
+      return s.exists() ? s.data() : null;
+    },
+    // same two documents as the app: the name claim and the application the owner reviews, written together
+    async registerSchool(f) {
+      const now = Date.now();
+      const cred = await authM.createUserWithEmailAndPassword(auth, f.email, f.password);
+      try {
+        const batch = fs.writeBatch(db);
+        batch.set(fs.doc(db, "institution_claims", institutionNameKey(f.name)),
+          { uid: cred.user.uid, name: f.name, status: "pending", createdAt: now });
+        batch.set(fs.doc(db, "institution_applications", cred.user.uid), {
+          uid: cred.user.uid, institutionName: f.name, institutionType: f.type, country: f.country,
+          registrationNumber: f.regNumber, institutionPhone: f.instPhone, county: f.county, website: f.website,
+          fullName: f.fullName, email: f.email, phone: f.phone, status: "pending", createdAt: now,
+          consentAcceptedAt: now, consentPolicyVersion: "1.0",
+        });
+        await batch.commit();
+      } catch (e) { try { await authM.deleteUser(cred.user); } catch (x) { /* ignore */ } throw e; }
+      try { await authM.sendEmailVerification(cred.user); } catch (e) { /* ignore */ }
+      await authM.signOut(auth);
     },
     async registerParent(f, school) {
       const now = Date.now();
@@ -755,6 +782,8 @@ function makeDemo() {
   return {
     onUser: (f) => { cb = f; setTimeout(() => f(null), 0); return () => {}; },
     signIn: async (email) => {
+      if (/schoolpending/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsp", email }), 50); return; }
+      if (/schoolrejected/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsr", email }), 50); return; }
       if (/pending/i.test(email)) { setTimeout(() => cb && cb({ uid: "dpend", email }), 50); return; }
       if (/rejected/i.test(email)) { setTimeout(() => cb && cb({ uid: "drej", email }), 50); return; }
       role = /admin/i.test(email) ? "admin" : /teacher/i.test(email) ? "teacher" : /parent/i.test(email) ? "parent" : "student";
@@ -765,6 +794,8 @@ function makeDemo() {
     schoolByCode: async (code) => (code === "DEMO2026" ? { institutionId: "i", name: "Demo Secondary School" } : null),
     getMyStudentRequest: async (uid) => (uid === "dpend" ? { status: "pending" } : uid === "drej" ? { status: "rejected", rejectReason: "Wrong admission number" } : null),
     registerStudent: async (f) => { window.__reg = { kind: "student", ...f }; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { userMessage: "This email already has an account. Please log in." }); return "new"; },
+    getMyApplication: async (uid) => (uid === "dsp" ? { status: "pending" } : uid === "dsr" ? { status: "rejected", rejectReason: "We could not confirm the registration number" } : null),
+    registerSchool: async (f) => { window.__school = f; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { code: "auth/email-already-in-use" }); },
     registerParent: async (f) => { window.__reg = { kind: "parent", ...f }; return "new"; },
     addChildRequest: async (p, uid, childName, admission) => { window.__child = { childName, admission }; },
     getStudent: async (uid) => kids[uid] || null,
@@ -874,6 +905,82 @@ let rcExam = "";         // the exam chosen on the report card
 let cache = {};
 
 let regBusy = false, regShown = false;
+const institutionNameKey = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const SCHOOL_TYPES = [["university", "University"], ["college", "College / TVET"], ["secondary", "Secondary school"], ["primary", "Primary school"], ["other", "Other institution"]];
+
+/* ---------- a school registers itself ---------- */
+function showRegisterSchool(message) {
+  regShown = true;
+  root.innerHTML = `
+  ${DEMO ? '<div class="demo">DEMO MODE: sample data only. Nothing is sent.</div>' : ""}
+  <main class="login"><form class="login-card" id="schForm" novalidate>
+    <h1>ShuleHub</h1>
+    <h3>Register your institution</h3>
+    <p class="small muted">Your registration is checked before your institution is activated.</p>
+    <label for="sn">Institution name</label><input id="sn" type="text" maxlength="100" autocomplete="organization" required>
+    <label for="st">Type of institution</label>
+    <select id="st" style="width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">
+      <option value="">Choose…</option>${SCHOOL_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join("")}</select>
+    <label for="sc">Country</label><input id="sc" type="text" maxlength="60" value="Kenya">
+    <h3 style="margin-top:1.2em">Proof that the institution exists</h3>
+    <label for="sr">Official registration number (Ministry of Education, NEMIS, CUE or TVETA)</label><input id="sr" type="text" maxlength="60" autocomplete="off">
+    <label for="sp">The institution's official phone number</label><input id="sp" type="tel" maxlength="20" inputmode="tel">
+    <label for="sy">County and town where it is</label><input id="sy" type="text" maxlength="100">
+    <label for="sw">Website (optional)</label><input id="sw" type="text" maxlength="120" inputmode="url">
+    <h3 style="margin-top:1.2em">About you (the administrator)</h3>
+    <label for="sf">Your full name</label><input id="sf" type="text" maxlength="100" autocomplete="name">
+    <label for="se">Your email</label><input id="se" type="email" maxlength="120" autocomplete="email" inputmode="email">
+    <label for="sh">Your phone number</label><input id="sh" type="tel" maxlength="20" autocomplete="tel" inputmode="tel">
+    <label for="sx">Password</label>
+    <div class="field"><input id="sx" type="password" autocomplete="new-password">
+      <button type="button" class="eye" id="seye" aria-label="Show or hide password">SHOW</button></div>
+    <label for="sx2">Confirm password</label><input id="sx2" type="password" autocomplete="new-password">
+    <p style="margin-top:1em"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+      <input id="sa" type="checkbox" style="width:auto;margin-top:4px"> <span>I am authorised to register this institution.</span></label></p>
+    <p><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+      <input id="spp" type="checkbox" style="width:auto;margin-top:4px"> <span>I have read and agree to the <a href="../privacy.html" target="_blank" rel="noopener" style="color:var(--brand)">Privacy Policy</a>.</span></label></p>
+    <p class="msg" id="smsg" role="alert" ${message ? "" : "hidden"}>${esc(message || "")}</p>
+    <button class="btn" id="sgo" type="submit">SEND REGISTRATION</button>
+    <button class="linkbtn" type="button" id="sback">Back to login</button>
+  </form></main>`;
+  const $ = (id) => document.getElementById(id);
+  $("seye").onclick = (e) => { const h = $("sx").type === "password"; $("sx").type = h ? "text" : "password"; $("sx2").type = $("sx").type; e.currentTarget.textContent = h ? "HIDE" : "SHOW"; };
+  $("sback").onclick = () => { regShown = false; showLogin(); };
+  const say = (m) => { const b = $("smsg"); b.hidden = false; b.textContent = m; b.scrollIntoView({ block: "nearest" }); const g = $("sgo"); g.disabled = false; g.textContent = "SEND REGISTRATION"; };
+  $("schForm").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = {
+      name: $("sn").value.trim(), type: $("st").value, country: $("sc").value.trim(), regNumber: $("sr").value.trim(),
+      instPhone: $("sp").value.trim(), county: $("sy").value.trim(), website: $("sw").value.trim(),
+      fullName: $("sf").value.trim(), email: $("se").value.trim(), phone: $("sh").value.trim(), password: $("sx").value,
+    };
+    if (f.name.length < 2 || f.name.length > 100) return say("Please enter the institution's name (2 to 100 characters).");
+    if (!f.type) return say("Please choose the type of institution.");
+    if (!f.country || !f.fullName || !f.email || !f.phone) return say("Please fill in all fields.");
+    if (f.regNumber.length < 3 || !f.instPhone || !f.county) return say("Please give the registration number, the institution's phone number, and its county and town.");
+    const pp = passwordProblem(f.password);
+    if (pp) return say(pp);
+    if (f.password !== $("sx2").value) return say("The passwords do not match.");
+    if (!$("sa").checked || !$("spp").checked) return say("Please tick both boxes to continue.");
+    const go = $("sgo"); go.disabled = true; go.textContent = "Sending\u2026";
+    regBusy = true;
+    try {
+      await api.registerSchool(f);
+      regShown = false; setTimeout(() => { regBusy = false; }, 800);
+      showLogin("Registration sent. We will review it. We sent a verification link to your email. Log in with the email and password you just chose to see whether it has been approved.", true);
+    } catch (e) {
+      try { await api.signOut(); } catch (x) { /* ignore */ }
+      setTimeout(() => { regBusy = false; }, 800);
+      const code = (e && e.code) || "";
+      say(code.includes("permission-denied")
+        ? "This institution is already registered, or someone is registering it now. If you work there, ask your institution's administrator for your school code. If you think this is a mistake, contact ShuleHub."
+        : code.includes("email-already-in-use") ? "This email already has an account. Please log in, or use Forgot password."
+        : code.includes("invalid-email") ? "That email address does not look right."
+        : code.includes("network") ? "No internet connection. Please check it and try again."
+        : "Could not send your registration. Please try again.");
+    }
+  };
+}
 
 // same rule as the app's passwordProblem
 function passwordProblem(p) {
@@ -990,7 +1097,8 @@ function showLogin(message, good) {
     <p class="small muted" style="margin:0 0 .3em">New here?</p>
     <button class="btn ghost" type="button" id="newstu" style="margin-top:.3em">CREATE A STUDENT ACCOUNT</button>
     <button class="btn ghost" type="button" id="newpar" style="margin-top:.5em">CREATE A PARENT ACCOUNT</button>
-    <p class="small muted" style="margin:.8em 0 0">Teachers and administrators: your school creates your login for you. Schools register in the ShuleHub app.</p>
+    <button class="btn ghost" type="button" id="newsch" style="margin-top:.5em">REGISTER YOUR INSTITUTION</button>
+    <p class="small muted" style="margin:.8em 0 0">Teachers: your school creates your login for you.</p>
         <p class="hint"><a href="../privacy.html">Privacy policy</a> &middot; <a href="../index.html">About ShuleHub</a></p>
   </form></main>`;
   const em = document.getElementById("em"), pw = document.getElementById("pw");
@@ -1001,6 +1109,7 @@ function showLogin(message, good) {
   };
   document.getElementById("newstu").onclick = () => showRegister("student");
   document.getElementById("newpar").onclick = () => showRegister("parent");
+  document.getElementById("newsch").onclick = () => showRegisterSchool();
   document.getElementById("forgot").onclick = async () => {
     const email = em.value.trim();
     if (!email) return showLogin("Type your email above first, then tap Forgot password.");
@@ -1068,9 +1177,12 @@ async function enter(u) {
     return showLogin("We could not open your account. Please check your internet and try again.");
   }
   // no profile yet: a student whose request is waiting (or was rejected) gets told so
-  let req = null;
+  let req = null, app = null;
   try { req = await api.getMyStudentRequest(u.uid); } catch (e) { req = null; }
+  if (!req) { try { app = await api.getMyApplication(u.uid); } catch (e) { app = null; } }
   await api.signOut();
+  if (app && app.status === "pending") return showLogin("Your registration is waiting for approval. Please check again later.", true);
+  if (app && app.status === "rejected") return showLogin("Your registration was not approved." + (app.rejectReason ? " Reason: " + app.rejectReason : ""));
   if (req && req.status === "pending") return showLogin("Your registration is waiting for your school's administrator to approve it. Please check again later.", true);
   if (req && req.status === "rejected") return showLogin("Your registration was not approved by your school." + (req.rejectReason ? " Reason: " + req.rejectReason : "") + " You can create the account again with the correct details.");
   showLogin("This website is for students, parents, teachers and administrators.");
