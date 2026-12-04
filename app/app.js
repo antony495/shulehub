@@ -420,6 +420,22 @@ async function makeFirebase() {
       await authM.signOut(auth);
       return "new";
     },
+    // owner only: Firestore rules decide; anyone else is refused by the server, not by this page
+    async isOwner(uid) {
+      try { const s = await fs.getDoc(fs.doc(db, "superadmins", uid)); if (s.exists()) return true; } catch (e) { /* try next */ }
+      try { await fs.getDocs(fs.query(fs.collection(db, "institution_applications"), fs.limit(1))); return true; } catch (e) { return false; }
+    },
+    async ownerDashboard() {
+      const out = { institutions: null, applications: null, payments: null, students: null };
+      const tryit = async (k, fn) => { try { out[k] = await fn(); } catch (e) { out[k] = null; } };
+      await Promise.all([
+        tryit("institutions", async () => docs(await fs.getDocs(fs.collection(db, "institutions")))),
+        tryit("applications", async () => docs(await fs.getDocs(fs.collection(db, "institution_applications")))),
+        tryit("payments", async () => docs(await fs.getDocs(fs.collection(db, "subscription_payment_requests")))),
+        tryit("students", async () => (await fs.getCountFromServer(fs.collection(db, "students"))).data().count),
+      ]);
+      return out;
+    },
     async getMyApplication(uid) {
       const s = await fs.getDoc(fs.doc(db, "institution_applications", uid));
       return s.exists() ? s.data() : null;
@@ -782,6 +798,7 @@ function makeDemo() {
   return {
     onUser: (f) => { cb = f; setTimeout(() => f(null), 0); return () => {}; },
     signIn: async (email) => {
+      if (/owner/i.test(email)) { setTimeout(() => cb && cb({ uid: "downer", email }), 50); return; }
       if (/schoolpending/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsp", email }), 50); return; }
       if (/schoolrejected/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsr", email }), 50); return; }
       if (/pending/i.test(email)) { setTimeout(() => cb && cb({ uid: "dpend", email }), 50); return; }
@@ -794,6 +811,21 @@ function makeDemo() {
     schoolByCode: async (code) => (code === "DEMO2026" ? { institutionId: "i", name: "Demo Secondary School" } : null),
     getMyStudentRequest: async (uid) => (uid === "dpend" ? { status: "pending" } : uid === "drej" ? { status: "rejected", rejectReason: "Wrong admission number" } : null),
     registerStudent: async (f) => { window.__reg = { kind: "student", ...f }; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { userMessage: "This email already has an account. Please log in." }); return "new"; },
+    isOwner: async (uid) => uid === "downer",
+    ownerDashboard: async () => {
+      const D = 86400000, n = Date.now();
+      return {
+        institutions: [
+          { id: "a", name: "Green Hills Academy", institutionType: "secondary", plan: "trial", subscriptionExpiresAt: n + 12 * D, createdAt: n - 18 * D },
+          { id: "b", name: "Nakuru TVET College", institutionType: "college", plan: "yearly", subscriptionExpiresAt: n + 200 * D, createdAt: n - 120 * D },
+          { id: "c", name: "Sunrise Primary", institutionType: "primary", plan: "termly", subscriptionExpiresAt: n + 3 * D, createdAt: n - 60 * D },
+          { id: "d", name: "Old Mill Secondary", institutionType: "secondary", plan: "trial", subscriptionExpiresAt: n - 5 * D, createdAt: n - 40 * D },
+        ],
+        applications: [{ id: "x", institutionName: "Lakeview School", status: "pending", createdAt: n - D, fullName: "Ann W", phone: "0700" }, { id: "y", institutionName: "Done", status: "approved" }],
+        payments: [{ id: "p", status: "pending", institutionName: "Sunrise Primary", amount: 15000, createdAt: n - 3600000 }, { id: "q", status: "confirmed" }],
+        students: 1342,
+      };
+    },
     getMyApplication: async (uid) => (uid === "dsp" ? { status: "pending" } : uid === "dsr" ? { status: "rejected", rejectReason: "We could not confirm the registration number" } : null),
     registerSchool: async (f) => { window.__school = f; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { code: "auth/email-already-in-use" }); },
     registerParent: async (f) => { window.__reg = { kind: "parent", ...f }; return "new"; },
@@ -1176,6 +1208,8 @@ async function enter(u) {
     await api.signOut();
     return showLogin("We could not open your account. Please check your internet and try again.");
   }
+  // the owner has no school profile: show the private dashboard (the server decides who the owner is)
+  try { if (await api.isOwner(u.uid)) { role = "owner"; return renderOwnerDashboard(); } } catch (e) { /* not the owner */ }
   // no profile yet: a student whose request is waiting (or was rejected) gets told so
   let req = null, app = null;
   try { req = await api.getMyStudentRequest(u.uid); } catch (e) { req = null; }
@@ -1214,6 +1248,50 @@ function topBar(withBack) {
     <div><b>ShuleHub</b><div class="who">${esc(user.email || "")}</div></div>
     <div class="topbtns">${withBack ? '<button id="back">MY CHILDREN</button>' : ""}<button id="out">LOG OUT</button></div>
   </div></header>`;
+}
+
+/* ---------- the owner's private dashboard ---------- */
+async function renderOwnerDashboard() {
+  root.innerHTML = `${topBar(false)}<main class="wrap"><p class="boot">Loading your dashboard…</p></main>`;
+  document.getElementById("out").onclick = () => api.signOut();
+  const d = await api.ownerDashboard();
+  const now = Date.now(), DAY = 86400000;
+  const num = (v) => (v === null || v === undefined ? "—" : String(v));
+  const insts = d.institutions;
+  const exp = (i) => Number(i.subscriptionExpiresAt) || 0;
+  const active = insts ? insts.filter((i) => exp(i) > now) : null;
+  const expired = insts ? insts.filter((i) => exp(i) <= now) : null;
+  const soon = insts ? insts.filter((i) => exp(i) > now && exp(i) <= now + 7 * DAY) : null;
+  const trial = active ? active.filter((i) => i.plan === "trial") : null;
+  const paid = active ? active.filter((i) => i.plan && i.plan !== "trial" && i.plan !== "provisional") : null;
+  const pendApps = d.applications ? d.applications.filter((a) => a.status === "pending") : null;
+  const pendPays = d.payments ? d.payments.filter((p) => !p.status || p.status === "pending") : null;
+  const dayOf = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
+  const left = (i) => { const k = Math.ceil((exp(i) - now) / DAY); return k > 0 ? k + " day" + (k === 1 ? "" : "s") + " left" : "expired " + Math.abs(k) + " day" + (Math.abs(k) === 1 ? "" : "s") + " ago"; };
+  const tile = (label, v, tone) => `<div class="card" style="flex:1 1 140px;min-width:140px;text-align:center${tone ? ";border-color:" + tone : ""}"><div style="font-size:1.9rem;font-weight:800">${esc(num(v))}</div><div class="small muted">${esc(label)}</div></div>`;
+  const rows = (list, extra) => list && list.length
+    ? list.slice().sort((a, b) => exp(a) - exp(b)).map((i) => `<tr><td>${esc(i.name || i.id)}</td><td>${esc(i.plan || "—")}</td><td>${esc(dayOf(exp(i)))}</td><td>${esc(left(i))}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">None.</td></tr>`;
+  const table = (title, list) => `<h3 style="margin-top:1.4em">${esc(title)}</h3><div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Institution</th><th align="left">Plan</th><th align="left">Ends</th><th align="left">Status</th></tr></thead><tbody>${rows(list)}</tbody></table></div>`;
+  const missing = Object.entries({ institutions: insts, applications: d.applications, payments: d.payments, students: d.students }).filter(([, v]) => v === null).map(([k]) => k);
+  root.innerHTML = `${topBar(false)}
+  <main class="wrap">
+    <section class="hero"><h1>Owner dashboard</h1><p>Only you can see this. Last updated ${esc(new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }))}</p></section>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:1em 0">
+      ${tile("Institutions", insts && insts.length)}${tile("Active", active && active.length)}${tile("On free trial", trial && trial.length)}${tile("Paying", paid && paid.length)}
+      ${tile("Ending in 7 days", soon && soon.length, soon && soon.length ? "var(--warn,#b26a00)" : "")}${tile("Expired", expired && expired.length)}
+      ${tile("Waiting registrations", pendApps && pendApps.length, pendApps && pendApps.length ? "var(--brand)" : "")}${tile("Payments to confirm", pendPays && pendPays.length, pendPays && pendPays.length ? "var(--brand)" : "")}
+      ${tile("Students in total", d.students)}
+    </div>
+    ${pendApps && pendApps.length ? `<h3>Registrations waiting for you</h3><ul>${pendApps.map((a) => `<li><b>${esc(a.institutionName || a.id)}</b> — ${esc(a.fullName || "")} ${esc(a.phone || "")} <span class="muted">(${esc(dayOf(a.createdAt))})</span></li>`).join("")}</ul><p class="small muted">Approve or reject them in the ShuleHub app, under the owner screens.</p>` : ""}
+    ${pendPays && pendPays.length ? `<h3>Payments waiting to be confirmed</h3><ul>${pendPays.map((p) => `<li><b>${esc(p.institutionName || p.institutionId || p.id)}</b>${p.amount ? " — KES " + esc(String(p.amount)) : ""} <span class="muted">(${esc(dayOf(p.createdAt))})</span></li>`).join("")}</ul><p class="small muted">Confirm them in the ShuleHub app.</p>` : ""}
+    ${insts ? table("Ending soon (next 7 days)", soon) + table("Expired", expired) + table("All active institutions", active) : ""}
+    ${missing.length ? `<p class="small muted" style="margin-top:1.4em">Could not load: ${esc(missing.join(", "))}. Your security rules may not allow the owner to read these.</p>` : ""}
+    <p><button class="btn ghost" id="refresh" type="button">REFRESH</button></p>
+    <footer class="foot">Private owner view &middot; read only</footer>
+  </main>`;
+  document.getElementById("out").onclick = () => api.signOut();
+  document.getElementById("refresh").onclick = () => renderOwnerDashboard();
 }
 
 function renderParentWaiting() {
