@@ -436,6 +436,36 @@ async function makeFirebase() {
       ]);
       return out;
     },
+    // owner only (the rules enforce it). One batch, exactly what the app's owner screen writes.
+    async approveApplication(a) {
+      const now = Date.now(), alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let tries = 0; tries < 6 && !code; tries++) {
+        let c = ""; for (let k = 0; k < 6; k++) c += alphabet[Math.floor(Math.random() * alphabet.length)];
+        const taken = await fs.getDoc(fs.doc(db, "institution_codes", c));
+        if (!taken.exists()) code = c;
+      }
+      if (!code) throw new Error("Could not find a free school code. Please try again.");
+      const ownerUid = auth.currentUser.uid, inst = fs.doc(fs.collection(db, "institutions")), batch = fs.writeBatch(db);
+      batch.set(inst, { name: a.institutionName, code, type: a.institutionType, country: a.country, active: true,
+        subscriptionPlan: "trial", subscriptionExpiresAt: now + 30 * 86400000, createdAt: now });
+      batch.set(fs.doc(db, "institution_codes", code), { institutionId: inst.id, name: a.institutionName });
+      batch.set(fs.doc(db, "admins", a.uid), { uid: a.uid, fullName: a.fullName, email: a.email, phone: a.phone,
+        institutionId: inst.id, role: "admin", createdAt: now, mustChangePassword: false });
+      batch.set(fs.doc(db, "institution_claims", institutionNameKey(a.institutionName)),
+        { uid: ownerUid, name: a.institutionName, status: "approved", createdAt: now });
+      batch.update(fs.doc(db, "institution_applications", a.uid),
+        { status: "approved", institutionId: inst.id, schoolCode: code, decidedAt: now, decidedBy: ownerUid });
+      await batch.commit();
+      return code;
+    },
+    async rejectApplication(a, reason) {
+      const batch = fs.writeBatch(db);
+      batch.update(fs.doc(db, "institution_applications", a.uid),
+        { status: "rejected", rejectReason: reason, decidedAt: Date.now(), decidedBy: auth.currentUser.uid });
+      batch.delete(fs.doc(db, "institution_claims", institutionNameKey(a.institutionName)));
+      await batch.commit();
+    },
     async getMyApplication(uid) {
       const s = await fs.getDoc(fs.doc(db, "institution_applications", uid));
       return s.exists() ? s.data() : null;
@@ -812,6 +842,8 @@ function makeDemo() {
     getMyStudentRequest: async (uid) => (uid === "dpend" ? { status: "pending" } : uid === "drej" ? { status: "rejected", rejectReason: "Wrong admission number" } : null),
     registerStudent: async (f) => { window.__reg = { kind: "student", ...f }; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { userMessage: "This email already has an account. Please log in." }); return "new"; },
     isOwner: async (uid) => uid === "downer",
+    approveApplication: async (a) => { window.__approved = a.uid; return "ABC234"; },
+    rejectApplication: async (a, reason) => { window.__rejected = [a.uid, reason]; },
     ownerDashboard: async () => {
       const D = 86400000, n = Date.now();
       return {
@@ -821,7 +853,7 @@ function makeDemo() {
           { id: "c", name: "Sunrise Primary", institutionType: "primary", plan: "termly", subscriptionExpiresAt: n + 3 * D, createdAt: n - 60 * D },
           { id: "d", name: "Old Mill Secondary", institutionType: "secondary", plan: "trial", subscriptionExpiresAt: n - 5 * D, createdAt: n - 40 * D },
         ],
-        applications: [{ id: "x", institutionName: "Lakeview School", status: "pending", createdAt: n - D, fullName: "Ann W", phone: "0700" }, { id: "y", institutionName: "Done", status: "approved" }],
+        applications: [{ id: "x", uid: "x", institutionName: "Lakeview School", institutionType: "secondary", country: "Kenya", registrationNumber: "REG-778", institutionPhone: "020111", county: "Nakuru", website: "", email: "ann@lakeview.ac.ke", status: "pending", createdAt: n - D, fullName: "Ann W", phone: "0700" }, { id: "y", institutionName: "Done", status: "approved" }],
         payments: [{ id: "p", status: "pending", institutionName: "Sunrise Primary", amount: 15000, createdAt: n - 3600000 }, { id: "q", status: "confirmed" }],
         students: 1342,
       };
@@ -1251,6 +1283,7 @@ function topBar(withBack) {
 }
 
 /* ---------- the owner's private dashboard ---------- */
+let ownerMsg = "";
 async function renderOwnerDashboard() {
   root.innerHTML = `${topBar(false)}<main class="wrap"><p class="boot">Loading your dashboard…</p></main>`;
   document.getElementById("out").onclick = () => api.signOut();
@@ -1284,7 +1317,20 @@ async function renderOwnerDashboard() {
       ${tile("Waiting registrations", pendApps && pendApps.length, pendApps && pendApps.length ? "var(--brand)" : "")}${tile("Payments to confirm", pendPays && pendPays.length, pendPays && pendPays.length ? "var(--brand)" : "")}
       ${tile("Students in total", d.students)}
     </div>
-    ${pendApps && pendApps.length ? `<h3>Registrations waiting for you</h3><ul>${pendApps.map((a) => `<li><b>${esc(a.institutionName || a.id)}</b> — ${esc(a.fullName || "")} ${esc(a.phone || "")} <span class="muted">(${esc(dayOf(a.createdAt))})</span></li>`).join("")}</ul><p class="small muted">Approve or reject them in the ShuleHub app, under the owner screens.</p>` : ""}
+    ${ownerMsg ? `<p class="msg" role="status" style="background:var(--okbg,#e6f4ea);color:var(--ok,#14532d)">${esc(ownerMsg)}</p>` : ""}
+    ${pendApps && pendApps.length ? `<h3>Registrations waiting for you</h3>${pendApps.map((a, n) => `
+      <div class="card" style="margin:.6em 0">
+        <b>${esc(a.institutionName || a.id)}</b> <span class="muted small">(${esc(dayOf(a.createdAt))})</span>
+        <div class="small" style="margin:.4em 0;line-height:1.6">
+          Type: ${esc(a.institutionType || "—")} &middot; Country: ${esc(a.country || "—")}<br>
+          Registration number: <b>${esc(a.registrationNumber || "—")}</b><br>
+          Institution phone: ${esc(a.institutionPhone || "—")} &middot; County/town: ${esc(a.county || "—")}${a.website ? "<br>Website: " + esc(a.website) : ""}<br>
+          Administrator: ${esc(a.fullName || "—")} &middot; ${esc(a.email || "—")} &middot; ${esc(a.phone || "—")}
+        </div>
+        <button class="btn" type="button" data-approve="${n}">APPROVE</button>
+        <input type="text" id="why${n}" maxlength="200" placeholder="Reason, if rejecting" style="margin-top:.5em">
+        <button class="btn ghost" type="button" data-reject="${n}" style="margin-top:.4em">REJECT</button>
+      </div>`).join("")}` : ""}
     ${pendPays && pendPays.length ? `<h3>Payments waiting to be confirmed</h3><ul>${pendPays.map((p) => `<li><b>${esc(p.institutionName || p.institutionId || p.id)}</b>${p.amount ? " — KES " + esc(String(p.amount)) : ""} <span class="muted">(${esc(dayOf(p.createdAt))})</span></li>`).join("")}</ul><p class="small muted">Confirm them in the ShuleHub app.</p>` : ""}
     ${insts ? table("Ending soon (next 7 days)", soon) + table("Expired", expired) + table("All active institutions", active) : ""}
     ${missing.length ? `<p class="small muted" style="margin-top:1.4em">Could not load: ${esc(missing.join(", "))}. Your security rules may not allow the owner to read these.</p>` : ""}
@@ -1292,7 +1338,24 @@ async function renderOwnerDashboard() {
     <footer class="foot">Private owner view &middot; read only</footer>
   </main>`;
   document.getElementById("out").onclick = () => api.signOut();
-  document.getElementById("refresh").onclick = () => renderOwnerDashboard();
+  document.getElementById("refresh").onclick = () => { ownerMsg = ""; renderOwnerDashboard(); };
+  const act = async (btn, fn, done) => {
+    root.querySelectorAll("[data-approve],[data-reject]").forEach((b) => (b.disabled = true));
+    btn.textContent = "Working\u2026";
+    try { ownerMsg = await fn(); } catch (e) { ownerMsg = ""; alert("Could not finish: " + ((e && e.message) || "please try again.")); }
+    renderOwnerDashboard();
+  };
+  root.querySelectorAll("[data-approve]").forEach((b) => (b.onclick = () => {
+    const a = pendApps[Number(b.dataset.approve)];
+    if (!confirm("Approve " + a.institutionName + "?\n\nThis creates the institution with a 30-day free trial and a school code, and activates the administrator's login.")) return;
+    act(b, async () => "Approved " + a.institutionName + ". The school code is " + (await api.approveApplication(a)) + ". Give it to the institution so its students and parents can register.");
+  }));
+  root.querySelectorAll("[data-reject]").forEach((b) => (b.onclick = () => {
+    const n = Number(b.dataset.reject), a = pendApps[n], why = document.getElementById("why" + n).value.trim();
+    if (!why) { alert("Please write a reason for rejecting."); return; }
+    if (!confirm("Reject " + a.institutionName + "? The applicant will see your reason when they log in.")) return;
+    act(b, async () => { await api.rejectApplication(a, why); return "Rejected " + a.institutionName + "."; });
+  }));
 }
 
 function renderParentWaiting() {
