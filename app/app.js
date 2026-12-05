@@ -1259,18 +1259,19 @@ async function renderOwnerDashboard() {
   const num = (v) => (v === null || v === undefined ? "—" : String(v));
   const insts = d.institutions;
   const exp = (i) => Number(i.subscriptionExpiresAt) || 0;
+  const planOf = (i) => String(i.subscriptionPlan || i.plan || "").toLowerCase();
   const active = insts ? insts.filter((i) => exp(i) > now) : null;
   const expired = insts ? insts.filter((i) => exp(i) <= now) : null;
   const soon = insts ? insts.filter((i) => exp(i) > now && exp(i) <= now + 7 * DAY) : null;
-  const trial = active ? active.filter((i) => i.plan === "trial") : null;
-  const paid = active ? active.filter((i) => i.plan && i.plan !== "trial" && i.plan !== "provisional") : null;
+  const trial = active ? active.filter((i) => planOf(i) === "trial") : null;
+  const paid = active ? active.filter((i) => planOf(i) && planOf(i) !== "trial" && planOf(i) !== "provisional") : null;
   const pendApps = d.applications ? d.applications.filter((a) => a.status === "pending") : null;
   const pendPays = d.payments ? d.payments.filter((p) => !p.status || p.status === "pending") : null;
   const dayOf = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
   const left = (i) => { const k = Math.ceil((exp(i) - now) / DAY); return k > 0 ? k + " day" + (k === 1 ? "" : "s") + " left" : "expired " + Math.abs(k) + " day" + (Math.abs(k) === 1 ? "" : "s") + " ago"; };
   const tile = (label, v, tone) => `<div class="card" style="flex:1 1 140px;min-width:140px;text-align:center${tone ? ";border-color:" + tone : ""}"><div style="font-size:1.9rem;font-weight:800">${esc(num(v))}</div><div class="small muted">${esc(label)}</div></div>`;
   const rows = (list, extra) => list && list.length
-    ? list.slice().sort((a, b) => exp(a) - exp(b)).map((i) => `<tr><td>${esc(i.name || i.id)}</td><td>${esc(i.plan || "—")}</td><td>${esc(dayOf(exp(i)))}</td><td>${esc(left(i))}</td></tr>`).join("")
+    ? list.slice().sort((a, b) => exp(a) - exp(b)).map((i) => `<tr><td>${esc(i.name || i.id)}</td><td>${esc(planOf(i) || "—")}</td><td>${esc(dayOf(exp(i)))}</td><td>${esc(left(i))}</td></tr>`).join("")
     : `<tr><td colspan="4" class="muted">None.</td></tr>`;
   const table = (title, list) => `<h3 style="margin-top:1.4em">${esc(title)}</h3><div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Institution</th><th align="left">Plan</th><th align="left">Ends</th><th align="left">Status</th></tr></thead><tbody>${rows(list)}</tbody></table></div>`;
   const missing = Object.entries({ institutions: insts, applications: d.applications, payments: d.payments, students: d.students }).filter(([, v]) => v === null).map(([k]) => k);
