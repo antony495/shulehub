@@ -1304,7 +1304,7 @@ async function renderOwnerDashboard() {
   const left = (i) => { const k = Math.ceil((exp(i) - now) / DAY); return k > 0 ? k + " day" + (k === 1 ? "" : "s") + " left" : "expired " + Math.abs(k) + " day" + (Math.abs(k) === 1 ? "" : "s") + " ago"; };
   const tile = (label, v, tone) => `<div class="card" style="flex:1 1 140px;min-width:140px;text-align:center${tone ? ";border-color:" + tone : ""}"><div style="font-size:1.9rem;font-weight:800">${esc(num(v))}</div><div class="small muted">${esc(label)}</div></div>`;
   const rows = (list, extra) => list && list.length
-    ? list.slice().sort((a, b) => exp(a) - exp(b)).map((i) => `<tr><td>${esc(i.name || i.id)}</td><td>${esc(planOf(i) || "—")}</td><td>${esc(dayOf(exp(i)))}</td><td>${esc(left(i))}</td></tr>`).join("")
+    ? list.slice().sort((a, b) => exp(a) - exp(b)).map((i) => `<tr><td>${esc(i.name || i.id)}<div class="small muted">Code ${esc(i.code || "—")} &middot; ID ${esc(String(i.id || "").slice(0, 8))}…</div></td><td>${esc(planOf(i) || "—")}</td><td>${esc(dayOf(exp(i)))}</td><td>${esc(left(i))}</td></tr>`).join("")
     : `<tr><td colspan="4" class="muted">None.</td></tr>`;
   const table = (title, list) => `<h3 style="margin-top:1.4em">${esc(title)}</h3><div style="overflow-x:auto"><table class="tbl" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Institution</th><th align="left">Plan</th><th align="left">Ends</th><th align="left">Status</th></tr></thead><tbody>${rows(list)}</tbody></table></div>`;
   const missing = Object.entries({ institutions: insts, applications: d.applications, payments: d.payments, students: d.students }).filter(([, v]) => v === null).map(([k]) => k);
