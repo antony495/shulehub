@@ -33,7 +33,7 @@ function setTerms(inst) {
   const w = (field, def) => (typeof inst[field] === "string" && inst[field].trim()) ? inst[field].trim() : def;
   const teacher = w("wordTeacher", d.teacher), unit = w("wordUnit", d.unit), semester = w("wordSemester", d.semester);
   const level = w("wordLevel", d.level), program = w("wordProgram", d.program), student = w("wordStudent", d.student);
-  const school = w("wordInstitution", d.school);
+  const school = w("wordInstitution", d.school), admission = w("wordAdmission", d.admission);
   const plural = (field, word) => (typeof inst[field] === "string" && inst[field].trim()) ? pluralOf(word) : (word === d.head ? pluralOf(word) : pluralOf(word));
   const map = {};
   const put = (a, b, toA, toB) => {
@@ -50,8 +50,9 @@ function setTerms(inst) {
   put("school", "schools", school, pluralOf(school));
   put("institution", "institutions", school, pluralOf(school));
   put("principal", "principals", d.head, pluralOf(d.head));
-  put("admission number", "admission numbers", d.admission, pluralOf(d.admission));
-  put("admission no", "admission no", d.admissionShort, d.admissionShort);
+  put("admission number", "admission numbers", admission, pluralOf(admission));
+  put("admission no", "admission no", admission === d.admission ? d.admissionShort : admission, admission === d.admission ? d.admissionShort : admission);
+  if (admission !== d.admission) put("adm", "adm", admission, admission);   // the short "Adm:" label
   const keys = Object.keys(map);
   if (!keys.length) return;
   keys.sort((a, b) => b.length - a.length);
@@ -869,7 +870,7 @@ function makeDemo() {
       { id: "dp_c2", studentUid: "c2", studentName: "Faith Otieno (demo)", admissionNumber: "ADM-0310" },
     ],
     institutionName: async () => "Mwangaza Secondary School",
-    institutionTerms: async () => ({ type: new URLSearchParams(location.search).get("type") || "secondary" }),
+    institutionTerms: async () => { const q = new URLSearchParams(location.search); return { type: q.get("type") || "secondary", ...(q.get("adm") ? { wordAdmission: q.get("adm") } : {}) }; },
     getClassNames: async (st) => (st && st.programId ? { program: "Secondary", level: st.levelId === "l2" ? "Form 2" : "Form 3", semester: "Term 3" } : {}),
     getFees: async (sid) => [
       { id: "1", description: "Term 1 fees", amountDue: 25000, amountPaid: 25000, dueDate: "2026-01-20", createdAt: now - 9e9 },
