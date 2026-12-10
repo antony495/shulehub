@@ -422,6 +422,15 @@ async function makeFirebase() {
       return "new";
     },
     // owner only: Firestore rules decide; anyone else is refused by the server, not by this page
+    // administrators and teachers must have confirmed their email (the link is sent again if not)
+    async checkVerified() {
+      const u = auth.currentUser;
+      if (!u) return true;
+      try { await authM.reload(u); } catch (e) { /* use what we have */ }
+      if (auth.currentUser.emailVerified) return true;
+      try { await authM.sendEmailVerification(auth.currentUser); } catch (e) { /* too many requests: the earlier link still works */ }
+      return false;
+    },
     async isOwner(uid) {
       try { const s = await fs.getDoc(fs.doc(db, "superadmins", uid)); if (s.exists()) return true; } catch (e) { /* try next */ }
       try { await fs.getDocs(fs.query(fs.collection(db, "institution_applications"), fs.limit(1))); return true; } catch (e) { return false; }
@@ -829,6 +838,7 @@ function makeDemo() {
   return {
     onUser: (f) => { cb = f; setTimeout(() => f(null), 0); return () => {}; },
     signIn: async (email) => {
+      window.__demoEmail = email;
       if (/owner/i.test(email)) { setTimeout(() => cb && cb({ uid: "downer", email }), 50); return; }
       if (/schoolpending/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsp", email }), 50); return; }
       if (/schoolrejected/i.test(email)) { setTimeout(() => cb && cb({ uid: "dsr", email }), 50); return; }
@@ -842,6 +852,7 @@ function makeDemo() {
     schoolByCode: async (code) => (code === "DEMO2026" ? { institutionId: "i", name: "Demo Secondary School" } : null),
     getMyStudentRequest: async (uid) => (uid === "dpend" ? { status: "pending" } : uid === "drej" ? { status: "rejected", rejectReason: "Wrong admission number" } : null),
     registerStudent: async (f) => { window.__reg = { kind: "student", ...f }; if (/exists/.test(f.email)) throw Object.assign(new Error("x"), { userMessage: "This email already has an account. Please log in." }); return "new"; },
+    checkVerified: async () => !/unverified/i.test(window.__demoEmail || ""),
     isOwner: async (uid) => uid === "downer",
     approveApplication: async (a) => { window.__approved = a.uid; return "ABC234"; },
     rejectApplication: async (a, reason) => { window.__rejected = [a.uid, reason]; },
@@ -1193,6 +1204,7 @@ function showLogin(message, good) {
 }
 
 /* ---------- after login: work out who this is ---------- */
+const VERIFY_MSG = (email) => "Please confirm your email first. We sent a link to " + (email || "your email") + ". Open it, then log in again.";
 async function enter(u) {
   user = u; role = ""; parent = null; children = []; subject = null; info = {}; cache = {};
   root.innerHTML = '<p class="boot">Loading your account…</p>';
@@ -1220,6 +1232,7 @@ async function enter(u) {
       return renderParentHome();
     }
     const t = await probe(() => api.getTeacher(u.uid));
+    if (t && !(await api.checkVerified())) { await api.signOut(); return showLogin(VERIFY_MSG(u.email), true); }
     if (t) {
       role = "teacher"; teacherProfile = t; tScheme = undefined;
       let inst = "";
@@ -1229,6 +1242,7 @@ async function enter(u) {
       return renderTeacherHome();
     }
     const a = await probe(() => api.getAdmin(u.uid));
+    if (a && !(await api.checkVerified())) { await api.signOut(); return showLogin(VERIFY_MSG(u.email), true); }
     if (a) {
       role = "admin"; adminProfile = a; aPays = null; aOpen = ""; aMsg = "";
       let inst = "";
