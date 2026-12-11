@@ -228,7 +228,7 @@ const SW_PHRASES = [
   ["DEMO MODE: sample data only", "HALI YA MAJARIBIO: data ya mfano tu"],
   ["Code not found in school M-Pesa statement", "Msimbo haukupatikana kwenye taarifa ya M-Pesa ya shule"],
   ["Show or hide password", "Onyesha au ficha nenosiri"],
-  ["Forgot password?", "Umesahau nenosiri?"], ["Privacy policy", "Sera ya faragha"], ["About ShuleHub", "Kuhusu ShuleHub"],
+  ["Forgot password?", "Umesahau nenosiri?"], ["Need help? Call or WhatsApp", "Unahitaji msaada? Piga simu au WhatsApp"], ["available 24/7", "tunapatikana saa 24"], ["Privacy policy", "Sera ya faragha"], ["About ShuleHub", "Kuhusu ShuleHub"],
   ["Fee statement", "Taarifa ya ada"], ["TOTAL BILLED", "JUMLA YA ADA"], ["TOTAL PAID", "JUMLA ILIYOLIPWA"], ["TOTAL BALANCE", "JUMLA YA SALIO"],
   ["MY CHILDREN", "WATOTO WANGU"], ["My children", "Watoto wangu"],
   ["How to pay", "Jinsi ya kulipa"], ["Report your payment", "Ripoti malipo yako"], ["Which fee are you paying?", "Unalipa ada gani?"],
@@ -1179,6 +1179,7 @@ function showLogin(message, good) {
     <button class="btn ghost" type="button" id="newsch" style="margin-top:.5em">REGISTER YOUR INSTITUTION</button>
     <p class="small muted" style="margin:.8em 0 0">Teachers: your school creates your login for you.</p>
         <p class="hint"><a href="../privacy.html">Privacy policy</a> &middot; <a href="../index.html">About ShuleHub</a></p>
+        <p class="hint">Need help? Call or WhatsApp <a href="tel:+254118174201">0118 174 201</a> (<a href="https://wa.me/254118174201" target="_blank" rel="noopener">WhatsApp</a>) &middot; <a href="mailto:antonythiongo06@gmail.com">antonythiongo06@gmail.com</a> &middot; available 24/7</p>
   </form></main>`;
   const em = document.getElementById("em"), pw = document.getElementById("pw");
   document.getElementById("eye").onclick = (e) => {
@@ -1424,7 +1425,7 @@ function renderParentHome() {
         <span class="chip info">OPEN</span></div></button>`).join("")
       : '<div class="empty">No child is linked to your account yet. Add one below.</div>'}
     ${addChildForm()}
-    <footer class="foot">ShuleHub Web shows your school records. Report payments on the PAY tab. &middot; <a href="../privacy.html">Privacy policy</a></footer>
+    <footer class="foot">ShuleHub Web shows your school records. Report payments on the PAY tab. &middot; <a href="../privacy.html">Privacy policy</a> &middot; Help: <a href="tel:+254118174201">0118 174 201</a></footer>
   </main>`;
   document.getElementById("out").onclick = () => api.signOut();
   wireAddChild();
