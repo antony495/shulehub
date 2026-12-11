@@ -427,7 +427,10 @@ async function makeFirebase() {
       const u = auth.currentUser;
       if (!u) return true;
       try { await authM.reload(u); } catch (e) { /* use what we have */ }
-      if (auth.currentUser.emailVerified) return true;
+      if (auth.currentUser.emailVerified) {
+        try { await auth.currentUser.getIdToken(true); } catch (e) { /* the next request will refresh it */ }
+        return true;
+      }
       try { await authM.sendEmailVerification(auth.currentUser); } catch (e) { /* too many requests: the earlier link still works */ }
       return false;
     },
@@ -1160,7 +1163,7 @@ function showLogin(message, good) {
     <p class="tag">Your School, Your Learning, Your Future</p>
     <h3>Login</h3>
     <label for="em">Email</label>
-    <input id="em" type="email" autocomplete="username" inputmode="email" required>
+    <input id="em" type="email" maxlength="120" autocomplete="username" inputmode="email" required>
     <label for="pw">Password</label>
     <div class="field">
       <input id="pw" type="password" autocomplete="current-password" required>
@@ -1727,7 +1730,7 @@ function payHtml(fees, instr, pays) {
       <label for="payCode">M-Pesa code</label>
       <input id="payCode" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="e.g. QGH7K2LM9P">
       <label for="payPhone">Phone number you paid from</label>
-      <input id="payPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712345678">
+      <input id="payPhone" type="tel" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="e.g. 0712345678">
       <p class="msg" id="payMsg" role="alert" hidden></p>
       <button class="btn" id="payGo" type="submit">SEND PAYMENT REPORT</button>
     </form>` : '<div class="empty">No fees have been recorded yet, so there is nothing to pay.</div>';
@@ -2022,7 +2025,7 @@ async function wireMarks(view, unit) {
     <label for="mexam">Exam (for example CAT 1, Mid-term, End of term)</label>
     <input id="mexam" type="text" maxlength="60" value="${esc(examNameFor(unit.semesterName))}">
     <label for="mtotal">Total marks</label>
-    <input id="mtotal" type="number" inputmode="decimal" min="1" step="any" value="100">
+    <input id="mtotal" type="number" inputmode="decimal" min="1" max="10000" step="any" value="100">
     <div id="mrows"></div>
     <p class="msg" id="mmsg" role="alert" hidden></p>
     <button class="btn" id="msave" type="button" ${scheme ? "" : "disabled"}>SAVE ALL MARKS</button>`;
@@ -2037,7 +2040,7 @@ async function wireMarks(view, unit) {
   rows.innerHTML = tStudents.map((s) => `<div class="card" style="margin-top:8px"><div class="row"><div>
       <h3>${esc(s.name)}</h3><div class="muted small">Adm: ${esc(s.admission)}</div></div>
       <div style="display:flex;gap:8px;align-items:center">
-        <input data-m="${esc(s.uid)}" type="number" inputmode="decimal" min="0" step="any" style="width:6.5em" aria-label="Marks for ${esc(s.name)}" placeholder="Marks">
+        <input data-m="${esc(s.uid)}" type="number" inputmode="decimal" min="0" max="10000" step="any" style="width:6.5em" aria-label="Marks for ${esc(s.name)}" placeholder="Marks">
         <b data-g="${esc(s.uid)}" style="min-width:2.4em"></b></div></div></div>`).join("");
   const regrade = () => {
     const t = Number(totalEl.value);
@@ -2213,7 +2216,7 @@ async function wireRosterTab(box) {
       One student per line: admission number, full name, class (the class is optional). Separate them with a comma. If you copy from Excel, copy the
       columns Admission, Name, Class and paste. Do not copy the heading row. Any admission style works.</p>
     <label for="rt">Paste the list here</label>
-    <textarea id="rt" rows="8" style="width:100%;min-height:160px" autocomplete="off"></textarea>
+    <textarea id="rt" rows="8" maxlength="100000" style="width:100%;min-height:160px" autocomplete="off"></textarea>
     <p class="muted small" id="rprev"></p><p class="msg" id="rm2" role="alert" hidden></p>
     <button class="btn" id="radd" type="button" disabled>ADD THESE STUDENTS TO THE LIST</button>
     <button class="btn ghost" id="rclr" type="button">REMOVE THE WHOLE LIST</button>`;
