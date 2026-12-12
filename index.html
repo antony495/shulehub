@@ -82,7 +82,7 @@
 
 <h2 id="how">How it works for an institution</h2>
 <ol>
-  <li><strong>Register your institution</strong> in the app (choose Administrator, then Register your institution).</li>
+  <li><strong>Register your institution</strong> in the app (choose Administrator, then Register your institution), or on the website at <a href="https://antony495.github.io/shulehub/app/">antony495.github.io/shulehub/app</a>.</li>
   <li><strong>We review the registration.</strong> This is to protect students’ and parents’ information.</li>
   <li><strong>Start your free trial.</strong> Once approved, you get a 30-day free trial and a school code.</li>
   <li><strong>Set up.</strong> Use Quick setup to create your classes and subjects in one go (secondary Forms, CBC Grades 1 to 9, TVET/college or university), add teachers, choose your grading scale, and share the school code so students and parents can register.</li>
@@ -90,21 +90,21 @@
 </ol>
 
 <h2 id="pricing">Pricing</h2>
-<p>One price per institution, whatever its size. Prices are in Kenya shillings (KSh). Start with a 30-day free trial. Pay monthly, or pay for a year.</p>
+<p>One price per institution, whatever its size. Prices are in Kenya shillings (KSh). Start with a 30-day free trial. Pay per term, or pay for a year.</p>
 <div class="prices">
   <div class="price">
-    <div>Monthly</div>
-    <div class="amt">KSh 1,500</div>
-    <div class="per">per institution, per month</div>
+    <div>Per term</div>
+    <div class="amt">KSh 5,000</div>
+    <div class="per">per institution, per term (120 days)</div>
   </div>
   <div class="price best">
-    <span class="tag">Two months free</span>
-    <div>Yearly</div>
-    <div class="amt">KSh 15,000</div>
-    <div class="per">per institution, per year</div>
+    <span class="tag">Save KSh 1,500</span>
+    <div>Per year</div>
+    <div class="amt">KSh 13,500</div>
+    <div class="per">per institution, per year (365 days)</div>
   </div>
 </div>
-<p>Two months free: you pay for 10 months and get 12 (you save KSh 3,000).</p>
+<p>Paying for the year costs KSh 13,500 instead of KSh 15,000 (three terms at KSh 5,000), so you save KSh 1,500.</p>
 <p>Online payment by card or M-Pesa, through Paystack (a payment service provider licensed in Kenya), is coming soon. Until it is live, we arrange payment with you directly. ShuleHub never sees or stores your card details. We do not charge automatically: you renew by paying again when your subscription ends, and you can stop at any time by simply not renewing.</p>
 
 <h2 id="refunds">Refunds and cancellation</h2>
@@ -135,5 +135,48 @@ Location: Embu, Kenya</p>
 </footer>
 
 </div>
+<!-- ShuleHub festive greeting: paste this whole block just before </body>. It shows by itself from 1 Dec to 6 Jan. -->
+<style>
+.xmas{position:relative;z-index:50;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 44px 9px 14px;text-align:center;font:700 .95rem/1.35 system-ui,sans-serif;color:#fff;background:linear-gradient(90deg,#9b1c2e,#1b6b3a 55%,#9b1c2e);border-bottom:3px solid #e6b422}
+.xmas b{color:#ffe38a}
+.xmas button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:1.1rem;cursor:pointer}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.snow i{position:absolute;top:-6vh;color:#fff;opacity:.85;font-style:normal;text-shadow:0 0 4px rgba(120,150,170,.9);animation:snowfall linear infinite}
+@keyframes snowfall{to{transform:translate3d(var(--dx,20px),108vh,0) rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.snow{display:none}}
+</style>
+<script>
+(function () {
+  try {
+    var now = new Date(), m = now.getMonth(), d = now.getDate();
+    if (!((m === 11) || (m === 0 && d <= 6) || /[?&]xmas=1/.test(location.search))) return;
+    try { if (sessionStorage.getItem("xmasClosed") === "1") return; } catch (e) {}
+    var bar = document.createElement("div");
+    bar.className = "xmas"; bar.setAttribute("role", "note");
+    var sw = (navigator.language || "").toLowerCase().indexOf("sw") === 0;
+    var text = document.createElement("span");
+    text.innerHTML = sw ? "🎄 <b>Krismasi Njema na Heri ya Mwaka Mpya</b> kutoka ShuleHub! ✨"
+                        : "🎄 <b>Merry Christmas and a Happy New Year</b> from all of us at ShuleHub! ✨";
+    var x = document.createElement("button");
+    x.type = "button"; x.setAttribute("aria-label", "Close the greeting"); x.textContent = "✕";
+    var snow = document.createElement("div");
+    snow.className = "snow"; snow.setAttribute("aria-hidden", "true");
+    for (var k = 0; k < 22; k++) {
+      var f = document.createElement("i");
+      f.textContent = k % 3 ? "❄" : "•";
+      f.style.left = Math.round(Math.random() * 100) + "vw";
+      f.style.fontSize = (10 + Math.random() * 14) + "px";
+      f.style.animationDuration = (9 + Math.random() * 10) + "s";
+      f.style.animationDelay = (-Math.random() * 14) + "s";
+      f.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
+      snow.appendChild(f);
+    }
+    x.onclick = function () { bar.remove(); snow.remove(); try { sessionStorage.setItem("xmasClosed", "1"); } catch (e) {} };
+    bar.appendChild(text); bar.appendChild(x);
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.appendChild(snow);
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
