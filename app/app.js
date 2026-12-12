@@ -13,6 +13,42 @@ const firebaseConfig = {
 const DEMO = new URLSearchParams(location.search).has("demo");
 const root = document.getElementById("app");
 
+/* ---------- festive season: a greeting and light snow, 1 Dec to 6 Jan, closable ---------- */
+(function festive() {
+  try {
+    const now = new Date(), m = now.getMonth(), d = now.getDate();
+    const season = (m === 11) || (m === 0 && d <= 6) || /[?&]xmas=1/.test(location.search);
+    if (!season) return;
+    let closed = false;
+    try { closed = sessionStorage.getItem("xmasClosed") === "1"; } catch (e) { /* ignore */ }
+    if (closed) return;
+    const bar = document.createElement("div");
+    bar.className = "xmas"; bar.setAttribute("role", "note");
+    const text = document.createElement("span");
+    const sw = /[?&]lang=sw/.test(location.search) || (navigator.language || "").toLowerCase().startsWith("sw");
+    text.innerHTML = sw ? "\uD83C\uDF84 <b>Krismasi Njema na Heri ya Mwaka Mpya</b> kutoka ShuleHub! \u2728"
+                        : "\uD83C\uDF84 <b>Merry Christmas and a Happy New Year</b> from all of us at ShuleHub! \u2728";
+    const x = document.createElement("button");
+    x.type = "button"; x.setAttribute("aria-label", "Close the greeting"); x.textContent = "\u2715";
+    const snow = document.createElement("div");
+    snow.className = "snow"; snow.setAttribute("aria-hidden", "true");
+    for (let k = 0; k < 22; k++) {
+      const f = document.createElement("i");
+      f.textContent = k % 3 ? "\u2744" : "\u2022";
+      f.style.left = Math.round(Math.random() * 100) + "vw";
+      f.style.fontSize = (10 + Math.random() * 14) + "px";
+      f.style.animationDuration = (9 + Math.random() * 10) + "s";
+      f.style.animationDelay = (-Math.random() * 14) + "s";
+      f.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
+      snow.appendChild(f);
+    }
+    x.onclick = () => { bar.remove(); snow.remove(); try { sessionStorage.setItem("xmasClosed", "1"); } catch (e) { /* ignore */ } };
+    bar.append(text, x);
+    document.body.prepend(bar);
+    document.body.appendChild(snow);
+  } catch (e) { /* the greeting must never break the app */ }
+})();
+
 /* ---------- wording for each kind of institution (same as the Android app) ----------
    A university says Lecturer / Unit / Semester / Year / Course; a primary school says
    Pupil / Grade / Head teacher; and so on. Words the owner typed for the institution win. */

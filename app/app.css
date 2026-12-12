@@ -106,3 +106,17 @@ select:focus{outline:2px solid var(--brand);border-color:var(--brand)}
 
 /* tabs wrap onto a second line so none are hidden */
 .tabs{flex-wrap:wrap;overflow-x:visible}
+
+/* ---------- festive season banner (shown 1 Dec - 6 Jan by app.js) ---------- */
+.xmas{position:relative;z-index:50;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:9px 44px 9px 14px;text-align:center;font-weight:700;font-size:.95rem;line-height:1.35;
+  color:#fff;background:linear-gradient(90deg,#9b1c2e,#1b6b3a 55%,#9b1c2e);border-bottom:3px solid #e6b422}
+.xmas b{color:#ffe38a}
+.xmas button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;
+  border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:1.1rem;cursor:pointer}
+.xmas button:focus-visible{outline:2px solid #fff}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+.snow i{position:absolute;top:-6vh;color:#fff;opacity:.85;font-style:normal;text-shadow:0 0 4px rgba(120,150,170,.9);
+  animation:snowfall linear infinite}
+@keyframes snowfall{to{transform:translate3d(var(--dx,20px),108vh,0) rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.snow{display:none}}
