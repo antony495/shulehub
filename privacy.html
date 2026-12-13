@@ -5,46 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShuleHub Privacy Policy</title>
 <meta name="description" content="How ShuleHub collects, uses and protects personal information.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
+  /* Same exercise-book look as the home page. Dark mode = chalkboard. */
   :root{
-    --bg:#f3f8f6; --card:#ffffff; --ink:#16302a; --muted:#4a625b;
-    --brand:#1b6b5a; --brand-soft:#e1eee9; --line:#c3d6cf;
+    --paper:#fbfcfe; --panel:#ffffff; --ink:#0e2a47; --muted:#42566b;
+    --brand:#1b6b5a; --rule:#d5e3f3; --margin:#e0554a; --line:#bccfe4; --soft:#eef4fb;
+    --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+    --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0f1a17; --card:#16241f; --ink:#e4f1ed; --muted:#b7ccc5;
-      --brand:#5fc3a8; --brand-soft:#21332d; --line:#33463f;
+      --paper:#10261f; --panel:#16322a; --ink:#eef5f1; --muted:#b9cdc5;
+      --brand:#7fd6bd; --rule:#1b3a31; --margin:#e98a80; --line:#2f5246; --soft:#1b3a31;
     }
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  .wrap{max-width:820px;margin:0 auto;padding:20px 16px 56px}
-  a{color:var(--brand)}
-  .back{display:inline-block;margin:6px 0 14px;text-decoration:none;font-weight:600}
-  h1{font-size:2rem;line-height:1.2;margin:.2em 0 .3em;color:var(--brand)}
-  h2{font-size:1.25rem;margin:2em 0 .5em;color:var(--brand);scroll-margin-top:12px}
+  body{margin:0;color:var(--ink);font:1.0625rem/1.65 var(--f-body);background-color:var(--paper);
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px)}
+  .wrap{position:relative;max-width:860px;margin:0 auto;padding:20px 20px 56px 28px}
+  .wrap::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55}
+  a{color:var(--brand);text-underline-offset:3px}
+  a:focus-visible{outline:3px solid var(--margin);outline-offset:3px;border-radius:4px}
+  .back{display:inline-block;margin:6px 0 18px;font-weight:700;color:var(--ink)}
+  h1{font:800 clamp(2rem,5vw,3rem)/1.05 var(--f-display);letter-spacing:-.03em;margin:.2em 0 .3em}
+  h2{font:800 1.45rem/1.15 var(--f-display);letter-spacing:-.015em;margin:2.2em 0 .5em;padding-top:.7em;border-top:2px solid var(--ink);scroll-margin-top:12px}
   .meta{color:var(--muted);margin:0 0 1.2em}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+  p,li{max-width:68ch}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 20px}
   .toc ol{margin:.4em 0 0;padding-left:1.3em}
-  .toc li{margin:.15em 0}
-  ul{padding-left:1.2em}
-  li{margin:.3em 0}
-  table{width:100%;border-collapse:collapse;background:var(--card);
-    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .toc li{margin:.2em 0}
+  ul,ol{padding-left:1.3em}
+  li{margin:.35em 0}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
   th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
-  th{background:var(--brand-soft)}
-  td:first-child{font-weight:600;width:28%}
+  th{background:var(--soft);font-family:var(--f-display)}
+  td:first-child{font-weight:700;width:28%}
   @media (max-width:640px){
     table,thead,tbody,tr,th,td{display:block;width:100%}
     thead{display:none}
     tr{border-bottom:1px solid var(--line);padding:6px 0}
     td{border:0;padding:4px 12px}
     td:first-child{width:100%;color:var(--brand)}
+    .wrap{padding-left:22px;padding-right:16px}
   }
-  .note{background:var(--brand-soft);border-radius:12px;padding:12px 14px;margin:1em 0}
-  footer{margin-top:2.5em;color:var(--muted);font-size:.9rem}
+  .note{background:var(--soft);border-left:4px solid var(--margin);padding:12px 14px;margin:1em 0}
+  footer{margin-top:2.5em;padding-top:16px;border-top:2px solid var(--ink);color:var(--muted);font-size:.95rem}
+  footer a{color:var(--ink)}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>

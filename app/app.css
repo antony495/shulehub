@@ -120,3 +120,39 @@ select:focus{outline:2px solid var(--brand);border-color:var(--brand)}
   animation:snowfall linear infinite}
 @keyframes snowfall{to{transform:translate3d(var(--dx,20px),108vh,0) rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.snow{display:none}}
+
+/* ---------- v32 look: exercise-book paper, matches the home page ---------- */
+:root{
+  --bg:#fbfcfe; --card:#ffffff; --ink:#0e2a47; --muted:#42566b; --line:#bccfe4; --brand-soft:#e6f0f7;
+  --rule:#d5e3f3; --margin:#e0554a;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#10261f; --card:#16322a; --ink:#eef5f1; --muted:#b9cdc5; --line:#2f5246; --brand-soft:#1b3a31;
+    --rule:#1b3a31; --margin:#e98a80;
+  }
+}
+body{font-family:var(--f-body);font-size:1.0625rem;line-height:1.6}
+h1,h2,h3,.top b,.sum .v,.login-card h1{font-family:var(--f-display);letter-spacing:-.015em}
+h2{color:var(--ink)}
+:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
+
+/* login: ruled page with a red margin line */
+.login{background-color:var(--bg);
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px)}
+.login-card{position:relative;border-radius:6px;border:1px solid var(--line);box-shadow:0 14px 30px -16px rgba(14,42,71,.4);padding:30px 24px 26px 34px}
+.login-card::before{content:"";position:absolute;left:14px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55}
+.login-card h1{font-weight:800;font-size:2.1rem;letter-spacing:-.03em;color:var(--ink);display:flex;align-items:center;gap:10px}
+.login-card h1::before{content:"";flex:0 0 34px;height:34px;border-radius:7px;background:#1b6b5a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M8 18.5l6.5 6.5L26 10' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+input,select{border-radius:6px}
+.btn{border-radius:6px;font-weight:700}
+.eye{border-radius:6px}
+.msg,.note{border-radius:4px}
+
+/* inside the app: squarer, paper-like cards and tabs */
+.card,.sum,.empty{border-radius:6px}
+.tab{border-radius:6px}
+.hero{border-radius:6px;background:linear-gradient(135deg,#1b6b5a,#103a30)}
+.top .wrap{padding-top:12px;padding-bottom:12px}
