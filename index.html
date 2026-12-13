@@ -5,53 +5,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ShuleHub – Your School, Your Learning, Your Future</title>
 <meta name="description" content="ShuleHub is an Android app for primary schools, secondary schools, colleges, TVETs and universities in Kenya: homework, results, report cards, attendance, announcements and fee records.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
+  /* Exercise-book palette: white page, blue ruling, red margin, teacher's red pen. Dark mode = chalkboard. */
   :root{
-    --bg:#f3f8f6; --card:#ffffff; --ink:#16302a; --muted:#4a625b;
-    --brand:#1b6b5a; --on-brand:#ffffff; --brand-soft:#e1eee9; --line:#c3d6cf; --accent:#b7791f;
+    --paper:#fbfcfe; --panel:#ffffff; --ink:#0e2a47; --muted:#42566b;
+    --brand:#1b6b5a; --on-brand:#ffffff; --rule:#d5e3f3; --margin:#e0554a;
+    --pen:#c8372d; --hl:#ffe066; --on-hl:#0e2a47; --line:#bccfe4;
+    --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+    --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    --f-pen:"Caveat","Segoe Print","Bradley Hand",cursive;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0f1a17; --card:#16241f; --ink:#e4f1ed; --muted:#b7ccc5;
-      --brand:#5fc3a8; --on-brand:#08201a; --brand-soft:#21332d; --line:#33463f; --accent:#f0c070;
+      --paper:#10261f; --panel:#16322a; --ink:#eef5f1; --muted:#b9cdc5;
+      --brand:#7fd6bd; --on-brand:#08201a; --rule:#1b3a31; --margin:#e98a80;
+      --pen:#ff8f84; --hl:#e8d36a; --on-hl:#10261f; --line:#2f5246;
     }
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-  .wrap{max-width:900px;margin:0 auto;padding:0 16px 56px}
-  a{color:var(--brand)}
-  header{padding:28px 0 8px}
-  header h1{margin:0;font-size:2.2rem;line-height:1.1;color:var(--brand)}
-  header p{margin:.3em 0 0;color:var(--muted)}
-  nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 8px}
-  nav a{font-weight:600;text-decoration:none}
-  h2{font-size:1.35rem;margin:2.2em 0 .6em;color:var(--brand);scroll-margin-top:12px}
-  h3{margin:.1em 0 .3em;font-size:1.05rem}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-  .card p{margin:0;color:var(--muted)}
-  .soft{background:var(--brand-soft);border-color:transparent}
-  ol,ul{padding-left:1.25em}
-  li{margin:.4em 0}
-  .prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
-  .price{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;text-align:center}
-  .price.best{border-color:var(--brand)}
-  .price .amt{font-size:2rem;font-weight:700;color:var(--brand)}
-  .price .per{color:var(--muted)}
-  .tag{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;margin-bottom:6px}
-  @media (prefers-color-scheme: dark){ .tag{color:#2b1c00} }
-  footer{margin-top:3em;color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:16px}
+  body{margin:0;color:var(--ink);font:1.0625rem/1.65 var(--f-body);background-color:var(--paper);
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px)}
+  a{color:var(--brand);text-underline-offset:3px}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--pen);outline-offset:3px;border-radius:4px}
+  .wrap{position:relative;max-width:1080px;margin:0 auto;padding:0 20px 56px 28px}
+  .wrap::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55}
+
+  /* top bar */
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px;padding:20px 0 6px}
+  .brandmark{display:flex;align-items:center;gap:10px;font:800 1.5rem/1 var(--f-display);letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+  .brandmark svg{display:block}
+  .bar nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+  .bar nav a{font-weight:700;text-decoration:none;color:var(--ink);padding:6px 0;border-bottom:2px solid transparent}
+  .bar nav a:hover{border-bottom-color:var(--margin)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding:44px 0 36px}
+  .hero h1{margin:0;font:800 clamp(2.3rem,5.4vw,4rem)/1.02 var(--f-display);letter-spacing:-.035em;max-width:13ch}
+  .hero .lead{margin:20px 0 0;max-width:46ch;font-size:1.15rem;color:var(--muted)}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .btn{display:inline-block;padding:13px 22px;border-radius:6px;font:700 1rem/1.2 var(--f-body);text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent;transition:transform .12s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn.solid{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+  .facts{margin:26px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--muted);font-size:.95rem}
+  .facts li{margin:0;padding-left:20px;position:relative}
+  .facts li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:6px;border-left:2.5px solid var(--pen);border-bottom:2.5px solid var(--pen);transform:rotate(-45deg) translateY(-3px)}
+
+  /* sample report card */
+  .sheet{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px 20px 16px;transform:rotate(1.6deg);box-shadow:0 14px 30px -14px rgba(14,42,71,.35)}
+  .sheet .tape{position:absolute;top:-12px;left:50%;width:84px;height:24px;margin-left:-42px;background:var(--hl);opacity:.85;transform:rotate(-3deg)}
+  .sheet .sample{margin:0 0 4px;font-size:.85rem;color:var(--muted)}
+  .sheet h2{margin:0;font:800 1.35rem/1.15 var(--f-display);letter-spacing:-.01em;color:var(--ink)}
+  .sheet table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.98rem}
+  .sheet th{font-weight:700;text-align:left;color:var(--muted);font-size:.85rem;padding:4px 0;border-bottom:2px solid var(--ink)}
+  .sheet td{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .sheet th:not(:first-child),.sheet td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+  .sheet tfoot td{border-bottom:0;font-weight:700;padding-top:10px}
+  .sheet .remark{position:relative;margin:12px 0 0;font:600 1.5rem/1.15 var(--f-pen);color:var(--pen);padding-right:54px;transform:rotate(-1.5deg)}
+  .sheet .tick{position:absolute;right:-2px;bottom:-8px;width:56px;height:46px;overflow:visible}
+  .sheet .tick path{fill:none;stroke:var(--pen);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90;animation:draw .7s .5s ease-out forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  /* sections: heading sits in the margin column */
+  .sec{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 40px;padding:40px 0 8px;border-top:2px solid var(--ink)}
+  .sec>h2{margin:0;font:800 1.7rem/1.1 var(--f-display);letter-spacing:-.02em;scroll-margin-top:16px}
+  .sec>div>:first-child{margin-top:0}
+  .sec p{max-width:66ch}
+  .sec ol,.sec ul{padding-left:1.3em;max-width:66ch}
+  .sec li{margin:.55em 0}
+  .sec .note{color:var(--muted)}
+
+  .feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0}
+  .feat div{padding:14px 0 16px;border-bottom:1px dotted var(--line)}
+  .feat dt{font:700 1.08rem/1.3 var(--f-display);margin:0 0 4px}
+  .feat dd{margin:0;color:var(--muted)}
+
+  .steps{list-style:none;padding:0!important;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;margin:0;padding:12px 0 14px 54px;border-bottom:1px dotted var(--line)}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:36px;height:36px;border-radius:50%;border:2px solid var(--pen);color:var(--pen);display:grid;place-items:center;font:800 1.1rem/1 var(--f-display)}
+
+  .prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:6px 0 18px;max-width:640px}
+  .price{position:relative;background:var(--panel);padding:22px 20px 18px;border:2px dashed var(--line);border-radius:4px}
+  .price.best{border:2px solid var(--ink)}
+  .price .what{font:700 1.05rem/1.2 var(--f-display)}
+  .price .amt{margin:6px 0 2px;font:800 2.5rem/1.05 var(--f-display);letter-spacing:-.03em}
+  .price.best .amt span{background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 92%,transparent 92%);padding:0 4px;margin:0 -4px;color:var(--ink)}
+  .price .per{color:var(--muted);font-size:.95rem}
+  .tag{position:absolute;top:-13px;right:12px;background:var(--hl);color:var(--on-hl);border-radius:3px;padding:2px 10px;font-size:.85rem;font-weight:700;transform:rotate(2deg)}
+
+  .contact-lines{list-style:none;padding:0!important;margin:0 0 14px}
+  .contact-lines li{margin:.35em 0}
+  .contact-lines strong{display:inline-block;min-width:7.5em}
+
+  footer{margin-top:48px;padding-top:18px;border-top:2px solid var(--ink);color:var(--muted);font-size:.95rem}
+  footer a{color:var(--ink)}
+
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr;gap:34px;padding-top:28px}
+    .sheet{max-width:440px;transform:rotate(1deg)}
+    .sec{grid-template-columns:1fr}
+    .sec>h2{margin-bottom:10px}
+  }
+  @media (max-width:620px){
+    .feat,.prices{grid-template-columns:1fr}
+    .wrap{padding-left:22px;padding-right:16px}
+    .contact-lines strong{display:block}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .sheet .tick path{animation:none;stroke-dashoffset:0}
+    .btn{transition:none}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-<header>
-  <h1>ShuleHub</h1>
-  <p>Your School, Your Learning, Your Future</p>
-  <nav>
+<div class="bar">
+  <a class="brandmark" href="#top" id="top">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#1b6b5a"/><path d="M8 18.5l6.5 6.5L26 10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    ShuleHub
+  </a>
+  <nav aria-label="Sections">
     <a href="#about">About</a>
     <a href="#how">How it works</a>
     <a href="#pricing">Pricing</a>
@@ -60,78 +138,139 @@
     <a href="#delete">Delete account</a>
     <a href="privacy.html">Privacy policy</a>
   </nav>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>Marks, attendance and fees in one app.</h1>
+    <p class="lead">ShuleHub is an Android app for primary schools, secondary schools, colleges, TVETs and universities in Kenya. Teachers enter marks, students and parents see report cards, and the office keeps the fee records.</p>
+    <div class="actions">
+      <a class="btn solid" href="app/">Register your institution</a>
+      <a class="btn" href="#pricing">See prices</a>
+    </div>
+    <ul class="facts">
+      <li>30-day free trial</li>
+      <li>English and Kiswahili</li>
+      <li>CBC, 8-4-4, TVET and university grading</li>
+    </ul>
+  </div>
+
+  <aside class="sheet" aria-label="Sample report card">
+    <span class="tape"></span>
+    <p class="sample">Sample report card, made-up pupil</p>
+    <h2>Amina W. &middot; Form 2 North &middot; Term 2</h2>
+    <table>
+      <thead><tr><th>Subject</th><th>Marks</th><th>Grade</th></tr></thead>
+      <tbody>
+        <tr><td>English</td><td>72</td><td>B+</td></tr>
+        <tr><td>Kiswahili</td><td>81</td><td>A-</td></tr>
+        <tr><td>Mathematics</td><td>68</td><td>B</td></tr>
+        <tr><td>Biology</td><td>75</td><td>B+</td></tr>
+      </tbody>
+      <tfoot><tr><td>Average</td><td>74</td><td>Position 4 of 42</td></tr></tfoot>
+    </table>
+    <p class="remark">Good work, Amina. Keep it up!
+      <svg class="tick" viewBox="0 0 56 46" aria-hidden="true"><path d="M5 25 L20 40 L51 6"/></svg>
+    </p>
+  </aside>
 </header>
 
-<h2 id="about">What ShuleHub is</h2>
-<p>ShuleHub is a mobile app for Android that helps primary schools, secondary schools, colleges, TVETs and universities in Kenya run their daily work. Institutions subscribe to use the software. ShuleHub is software only: we do not sell physical goods, and we do not collect school fees on behalf of institutions.</p>
-
-<div class="grid">
-  <div class="card soft"><h3>Homework and marking</h3><p>Teachers set work, students submit it in the app, and teachers mark it and give feedback.</p></div>
-  <div class="card soft"><h3>Results and grading</h3><p>Teachers publish marks and grades, and students see them in their own account. Each institution chooses its grading scale: CBC, 8-4-4 (KCSE style), TVET or university, and can edit it.</p></div>
-  <div class="card soft"><h3>Report cards</h3><p>A report card for each student with subjects, marks, grades, average and class position, plus teachers’ remarks and the principal’s remark. Students and parents see it in the app, and the school can print the report cards of a whole class at once as a PDF.</p></div>
-  <div class="card soft"><h3>Whole-class mark entry</h3><p>Teachers enter the marks of a whole class on one screen. The grade appears as they type.</p></div>
-  <div class="card soft"><h3>Attendance</h3><p>Teachers take the register for each class, and students and parents see the record.</p></div>
-  <div class="card soft"><h3>Announcements and events</h3><p>Notices go to the whole institution or to one class, and school events appear on the dashboards.</p></div>
-  <div class="card soft"><h3>Timetable</h3><p>Students, teachers and parents see the lessons that apply to them.</p></div>
-  <div class="card soft"><h3>Fee records</h3><p>The institution records what is charged and paid, and confirms M-Pesa payments that students and parents report. A payment can cover more than one term: the extra goes to the next unpaid fees. Administrators also get a fee arrears report.</p></div>
-  <div class="card soft"><h3>Library</h3><p>Teachers and administrators share study materials, and students save the ones they need. Reported items are reviewed by the school.</p></div>
-  <div class="card soft"><h3>Parents</h3><p>A parent sees only their own child’s information, after the institution has confirmed the link.</p></div>
-  <div class="card soft"><h3>English and Kiswahili</h3><p>Switch the app between English and Kiswahili in Settings. There is also a light and a dark display.</p></div>
-  <div class="card soft"><h3>Study browser</h3><p>Students can look up notes and definitions on the web without leaving the app.</p></div>
-</div>
-
-<h2 id="how">How it works for an institution</h2>
-<ol>
-  <li><strong>Register your institution</strong> in the app (choose Administrator, then Register your institution), or on the website at <a href="https://antony495.github.io/shulehub/app/">antony495.github.io/shulehub/app</a>.</li>
-  <li><strong>We review the registration.</strong> This is to protect students’ and parents’ information.</li>
-  <li><strong>Start your free trial.</strong> Once approved, you get a 30-day free trial and a school code.</li>
-  <li><strong>Set up.</strong> Use Quick setup to create your classes and subjects in one go (secondary Forms, CBC Grades 1 to 9, TVET/college or university), add teachers, choose your grading scale, and share the school code so students and parents can register.</li>
-  <li><strong>Subscribe</strong> when you are ready to continue after the trial.</li>
-</ol>
-
-<h2 id="pricing">Pricing</h2>
-<p>One price per institution, whatever its size. Prices are in Kenya shillings (KSh). Start with a 30-day free trial. Pay per term, or pay for a year.</p>
-<div class="prices">
-  <div class="price">
-    <div>Per term</div>
-    <div class="amt">KSh 5,000</div>
-    <div class="per">per institution, per term (120 days)</div>
+<section class="sec" aria-labelledby="about">
+  <h2 id="about">What ShuleHub is</h2>
+  <div>
+    <p>ShuleHub is a mobile app for Android that helps primary schools, secondary schools, colleges, TVETs and universities in Kenya run their daily work. Institutions subscribe to use the software. ShuleHub is software only: we do not sell physical goods, and we do not collect school fees on behalf of institutions.</p>
+    <dl class="feat">
+      <div><dt>Homework and marking</dt><dd>Teachers set work, students submit it in the app, and teachers mark it and give feedback.</dd></div>
+      <div><dt>Results and grading</dt><dd>Teachers publish marks and grades, and students see them in their own account. Each institution chooses its grading scale: CBC, 8-4-4 (KCSE style), TVET or university, and can edit it.</dd></div>
+      <div><dt>Report cards</dt><dd>A report card for each student with subjects, marks, grades, average and class position, plus teachers’ remarks and the principal’s remark. Students and parents see it in the app, and the school can print the report cards of a whole class at once as a PDF.</dd></div>
+      <div><dt>Whole-class mark entry</dt><dd>Teachers enter the marks of a whole class on one screen. The grade appears as they type.</dd></div>
+      <div><dt>Attendance</dt><dd>Teachers take the register for each class, and students and parents see the record.</dd></div>
+      <div><dt>Announcements and events</dt><dd>Notices go to the whole institution or to one class, and school events appear on the dashboards.</dd></div>
+      <div><dt>Timetable</dt><dd>Students, teachers and parents see the lessons that apply to them.</dd></div>
+      <div><dt>Fee records</dt><dd>The institution records what is charged and paid, and confirms M-Pesa payments that students and parents report. A payment can cover more than one term: the extra goes to the next unpaid fees. Administrators also get a fee arrears report.</dd></div>
+      <div><dt>Library</dt><dd>Teachers and administrators share study materials, and students save the ones they need. Reported items are reviewed by the school.</dd></div>
+      <div><dt>Parents</dt><dd>A parent sees only their own child’s information, after the institution has confirmed the link.</dd></div>
+      <div><dt>English and Kiswahili</dt><dd>Switch the app between English and Kiswahili in Settings. There is also a light and a dark display.</dd></div>
+      <div><dt>Study browser</dt><dd>Students can look up notes and definitions on the web without leaving the app.</dd></div>
+    </dl>
   </div>
-  <div class="price best">
-    <span class="tag">Save KSh 1,500</span>
-    <div>Per year</div>
-    <div class="amt">KSh 13,500</div>
-    <div class="per">per institution, per year (365 days)</div>
+</section>
+
+<section class="sec" aria-labelledby="how">
+  <h2 id="how">How it works for an institution</h2>
+  <div>
+    <ol class="steps">
+      <li><strong>Register your institution</strong> in the app (choose Administrator, then Register your institution), or on the website at <a href="https://antony495.github.io/shulehub/app/">antony495.github.io/shulehub/app</a>.</li>
+      <li><strong>We review the registration.</strong> This is to protect students’ and parents’ information.</li>
+      <li><strong>Start your free trial.</strong> Once approved, you get a 30-day free trial and a school code.</li>
+      <li><strong>Set up.</strong> Use Quick setup to create your classes and subjects in one go (secondary Forms, CBC Grades 1 to 9, TVET/college or university), add teachers, choose your grading scale, and share the school code so students and parents can register.</li>
+      <li><strong>Subscribe</strong> when you are ready to continue after the trial.</li>
+    </ol>
   </div>
-</div>
-<p>Paying for the year costs KSh 13,500 instead of KSh 15,000 (three terms at KSh 5,000), so you save KSh 1,500.</p>
-<p>Online payment by card or M-Pesa, through Paystack (a payment service provider licensed in Kenya), is coming soon. Until it is live, we arrange payment with you directly. ShuleHub never sees or stores your card details. We do not charge automatically: you renew by paying again when your subscription ends, and you can stop at any time by simply not renewing.</p>
+</section>
 
-<h2 id="refunds">Refunds and cancellation</h2>
-<ul>
-  <li>Every new institution gets a 30-day free trial, so you can try ShuleHub before paying.</li>
-  <li>You can stop at any time. We do not charge you again unless you choose to renew.</li>
-  <li>Fees already paid are not refunded, except where the law requires it, or where we are unable to provide the service.</li>
-  <li>If you think you were charged by mistake, contact us (see below) and we will look into it.</li>
-</ul>
+<section class="sec" aria-labelledby="pricing">
+  <h2 id="pricing">Pricing</h2>
+  <div>
+    <p>One price per institution, whatever its size. Prices are in Kenya shillings (KSh). Start with a 30-day free trial. Pay per term, or pay for a year.</p>
+    <div class="prices">
+      <div class="price">
+        <div class="what">Per term</div>
+        <div class="amt">KSh 5,000</div>
+        <div class="per">per institution, per term (120 days)</div>
+      </div>
+      <div class="price best">
+        <span class="tag">Save KSh 1,500</span>
+        <div class="what">Per year</div>
+        <div class="amt"><span>KSh 13,500</span></div>
+        <div class="per">per institution, per year (365 days)</div>
+      </div>
+    </div>
+    <p>Paying for the year costs KSh 13,500 instead of KSh 15,000 (three terms at KSh 5,000), so you save KSh 1,500.</p>
+    <p class="note">Online payment by card or M-Pesa, through Paystack (a payment service provider licensed in Kenya), is coming soon. Until it is live, we arrange payment with you directly. ShuleHub never sees or stores your card details. We do not charge automatically: you renew by paying again when your subscription ends, and you can stop at any time by simply not renewing.</p>
+  </div>
+</section>
 
-<h2 id="contact">Contact us</h2>
-<p><strong>ShuleHub</strong> (operated by Antony Thiong’o)<br>
-Email: <a href="mailto:antonythiongo06@gmail.com">antonythiongo06@gmail.com</a><br>
-Phone / WhatsApp: <a href="tel:+254118174201">+254 118 174 201</a><br>
-Location: Embu, Kenya</p>
+<section class="sec" aria-labelledby="refunds">
+  <h2 id="refunds">Refunds and cancellation</h2>
+  <div>
+    <ul>
+      <li>Every new institution gets a 30-day free trial, so you can try ShuleHub before paying.</li>
+      <li>You can stop at any time. We do not charge you again unless you choose to renew.</li>
+      <li>Fees already paid are not refunded, except where the law requires it, or where we are unable to provide the service.</li>
+      <li>If you think you were charged by mistake, contact us (see below) and we will look into it.</li>
+    </ul>
+  </div>
+</section>
 
-<h2 id="delete">Delete your account</h2>
-<p>You can ask for your ShuleHub account and its data to be deleted at any time.</p>
-<ol>
-  <li><strong>Students, parents and teachers:</strong> open the app, log in, and tap <em>Request account deletion</em> (on your profile for students, or at the bottom of your dashboard for parents and teachers). The request goes to your institution’s administrator, who decides. Records the institution must keep, such as results, report cards and fee records, may be kept by the institution.</li>
-  <li><strong>Institution administrators:</strong> log in, and tap <em>Request account deletion</em> on your dashboard. The request comes to us.</li>
-  <li><strong>Cannot log in?</strong> Email <a href="mailto:antonythiongo06@gmail.com?subject=Delete%20my%20ShuleHub%20account">antonythiongo06@gmail.com</a> with the subject “Delete my ShuleHub account”. Include the name on the account, the email you registered with, and your institution’s name. For a child’s account, write as the parent or guardian.</li>
-</ol>
-<p>We respond to every request within 14 days of receiving it. If it is approved, we delete the account and the information linked to it within that time, and we tell you what was kept and why.</p>
+<section class="sec" aria-labelledby="contact">
+  <h2 id="contact">Contact us</h2>
+  <div>
+    <p><strong>ShuleHub</strong> (operated by Antony Thiong’o), Embu, Kenya</p>
+    <ul class="contact-lines">
+      <li><strong>Phone</strong> <a href="tel:+254118174201">+254 118 174 201</a></li>
+      <li><strong>WhatsApp</strong> <a href="https://wa.me/254118174201">+254 118 174 201</a></li>
+      <li><strong>Email</strong> <a href="mailto:antonythiongo06@gmail.com">antonythiongo06@gmail.com</a></li>
+    </ul>
+    <p class="note">We answer calls and messages any time, day or night.</p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="delete">
+  <h2 id="delete">Delete your account</h2>
+  <div>
+    <p>You can ask for your ShuleHub account and its data to be deleted at any time.</p>
+    <ol>
+      <li><strong>Students, parents and teachers:</strong> open the app, log in, and tap <em>Request account deletion</em> (on your profile for students, or at the bottom of your dashboard for parents and teachers). The request goes to your institution’s administrator, who decides. Records the institution must keep, such as results, report cards and fee records, may be kept by the institution.</li>
+      <li><strong>Institution administrators:</strong> log in, and tap <em>Request account deletion</em> on your dashboard. The request comes to us.</li>
+      <li><strong>Cannot log in?</strong> Email <a href="mailto:antonythiongo06@gmail.com?subject=Delete%20my%20ShuleHub%20account">antonythiongo06@gmail.com</a> with the subject “Delete my ShuleHub account”. Include the name on the account, the email you registered with, and your institution’s name. For a child’s account, write as the parent or guardian.</li>
+    </ol>
+    <p>We respond to every request within 14 days of receiving it. If it is approved, we delete the account and the information linked to it within that time, and we tell you what was kept and why.</p>
+  </div>
+</section>
 
 <footer>
-  &copy; 2026 ShuleHub, Embu, Kenya &nbsp;|&nbsp; <a href="privacy.html">Privacy policy</a> &nbsp;|&nbsp; <a href="#delete">Delete your account</a> &nbsp;|&nbsp; <a href="mailto:antonythiongo06@gmail.com">Contact</a>
+  &copy; 2026 ShuleHub, Embu, Kenya &nbsp;|&nbsp; <a href="privacy.html">Privacy policy</a> &nbsp;|&nbsp; <a href="#delete">Delete your account</a> &nbsp;|&nbsp; <a href="mailto:antonythiongo06@gmail.com">Contact</a> &nbsp;|&nbsp; Help: <a href="tel:+254118174201">0118 174 201</a>
 </footer>
 
 </div>
